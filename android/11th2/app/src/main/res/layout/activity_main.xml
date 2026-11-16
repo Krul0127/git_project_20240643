@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:text="Button Event 실습"
+        android:textSize="26sp"
+        android:textStyle="bold" />
+
+    <!-- 1. 위젯 id 설정 : 달팽이(imgSnail) + ? 위에 올라갈 등껍질(imgSnailShell) -->
+    <FrameLayout
+        android:layout_width="312dp"
+        android:layout_height="260dp"
+        android:layout_marginTop="16dp">
+
+        <ImageView
+            android:id="@+id/imgSnail"
+            android:layout_width="312dp"
+            android:layout_height="224dp"
+            android:layout_marginTop="36dp"
+            android:scaleType="fitXY"
+            android:src="@drawable/question" />
+
+        <ImageView
+            android:id="@+id/imgSnailShell"
+            android:layout_width="260dp"
+            android:layout_height="256dp"
+            android:layout_marginStart="64dp"
+            android:visibility="invisible" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="40dp"
+        android:orientation="horizontal">
+
+        <ImageButton android:id="@+id/button1" style="@style/AnswerButton" android:src="@drawable/answer1" />
+        <ImageButton android:id="@+id/button2" style="@style/AnswerButton" android:src="@drawable/answer2" />
+        <ImageButton android:id="@+id/button3" style="@style/AnswerButton" android:src="@drawable/answer3" />
+        <ImageButton android:id="@+id/button4" style="@style/AnswerButton" android:src="@drawable/answer4" />
+    </LinearLayout>
+</LinearLayout>
