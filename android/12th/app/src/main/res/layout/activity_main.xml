@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".MainActivity">
+
+    <!-- 배경 (방): 체크박스 아래, 화면 너비에 맞춰 비율 유지 -->
+    <ImageView
+        android:id="@+id/imgBg"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:adjustViewBounds="true"
+        android:src="@drawable/bg1"
+        app:layout_constraintTop_toBottomOf="@id/checkBox"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <!-- 고양이 체크박스: 화면 맨 위 -->
+    <CheckBox
+        android:id="@+id/checkBox"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="#ff95"
+        android:text="고양이"
+        android:textSize="20sp"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <!-- 조명 1~3: 배경 위쪽에 나란히 -->
+    <ImageView
+        android:id="@+id/imgLight1"
+        android:layout_width="70dp"
+        android:layout_height="150dp"
+        android:src="@drawable/light11"
+        app:layout_constraintTop_toTopOf="@id/imgBg"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/imgLight2" />
+
+    <ImageView
+        android:id="@+id/imgLight2"
+        android:layout_width="70dp"
+        android:layout_height="150dp"
+        android:src="@drawable/light12"
+        app:layout_constraintTop_toTopOf="@id/imgBg"
+        app:layout_constraintStart_toEndOf="@id/imgLight1"
+        app:layout_constraintEnd_toStartOf="@id/imgLight3" />
+
+    <ImageView
+        android:id="@+id/imgLight3"
+        android:layout_width="70dp"
+        android:layout_height="150dp"
+        android:src="@drawable/light13"
+        app:layout_constraintTop_toTopOf="@id/imgBg"
+        app:layout_constraintStart_toEndOf="@id/imgLight2"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <!-- 벽면 on/off 스위치: 글자 없이 이미지만 표시 -->
+    <ToggleButton
+        android:id="@+id/toggleButton"
+        android:layout_width="40dp"
+        android:layout_height="60dp"
+        android:layout_marginTop="20dp"
+        android:layout_marginEnd="30dp"
+        android:background="@drawable/off"
+        android:textOff=""
+        android:textOn=""
+        app:layout_constraintTop_toBottomOf="@id/imgLight3"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>
