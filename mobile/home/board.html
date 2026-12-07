@@ -5,6 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>게시판 - ChoSungmin</title>
+    <meta name="description" content="조성민 포트폴리오 게시판. 로그인하면 누구나 글을 남길 수 있어요.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="게시판 - ChoSungmin">
+    <meta property="og:description" content="조성민 포트폴리오 게시판. 로그인하면 누구나 글을 남길 수 있어요.">
     <link rel="icon" type="image/svg+xml" href="imgs/favicon.svg">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
@@ -26,7 +30,7 @@
         .nav_wrapper { background-color: var(--g-1a1a1a); border-right: 1px solid var(--g-2a2a2a); }
         .nav_wrapper li:hover { background-color: var(--g-252525); }
         .nav_icon, .nav_menu { color: var(--g-cccccc); }
-        .nav_menu:hover { color: #e67e22; }
+        .nav_link:hover .nav_menu { color: #e67e22; }
         .nav_menu.active { color: #e67e22; font-weight: bold; }
         nav { transition: transform 0.3s ease; }
         nav.nav_hidden { transform: translateX(-100%); }
@@ -76,9 +80,6 @@
         }
 
         /* 로그인 버튼 */
-        .header_login_btn { height: 32px; padding: 0 14px; margin-right: 8px; background-color: #e67e22; border: none; border-radius: 6px; color: #fff; font-size: 0.82rem; font-weight: bold; cursor: pointer; transition: background-color 0.2s; }
-        .header_login_btn:hover { background-color: #cf6d17; }
-        .header_login_btn.logged { background-color: var(--g-2a2a2a); border: 1px solid var(--g-444444); color: var(--g-aaaaaa); }
     </style>
     <link rel="stylesheet" href="css/theme.css">
     <script src="js/theme.js"></script>
@@ -90,16 +91,15 @@
         <div class="header_wrap">
             <h1 class="header_start">
                 <button class="header_hambuger" onclick="toggleNav()" aria-label="메뉴 열기">&#9776;</button>
-                <span class="header_title" onclick="location.href='exam01.html'" data-swap="조성민">ChoSungmin</span>
+                <a class="header_title" href="exam01.html" data-swap="조성민">ChoSungmin</a>
             </h1>
             <div class="header_center">
                 <form class="header_form" onsubmit="return false">
-                    <input class="header_text_input" data-swap-placeholder="Type a keyword to search" placeholder="검색하고 싶은 단어 입력">
+                    <input class="header_text_input" data-swap-placeholder="Search projects &amp; skills" placeholder="프로젝트·기술 검색">
                     <button class="header_input_button" type="submit" data-swap="Search">검색</button>
                 </form>
             </div>
             <div class="header_end">
-                <button class="header_login_btn" onclick="handleLoginClick()" id="loginBtn" data-swap="auto">로그인</button>
                 <button class="header_search" aria-label="검색">&#128269;</button>
                 <div class="header_profile"></div>
             </div>
@@ -109,28 +109,31 @@
     <nav id="sideNav">
         <ul class="nav_wrapper">
             <li>
-                <button class="nav_icon">🏠</button>
-                <button class="nav_menu" onclick="location.href='exam01.html'" data-swap="Home">홈</button>
+                <a class="nav_link" href="exam01.html"><span class="nav_icon" aria-hidden="true">🏠</span><span class="nav_menu" data-swap="Home">홈</span></a>
             </li>
             <li>
-                <button class="nav_icon">💼</button>
-                <button class="nav_menu" onclick="location.href='exam01.html#projects'" data-swap="Projects">프로젝트</button>
+                <a class="nav_link" href="exam01.html#projects"><span class="nav_icon" aria-hidden="true">💼</span><span class="nav_menu" data-swap="Projects">프로젝트</span></a>
             </li>
             <li>
-                <button class="nav_icon">🏅</button>
-                <button class="nav_menu" onclick="location.href='exam01.html#certs'" data-swap="Certificates">자격증</button>
+                <a class="nav_link" href="exam01.html#certs"><span class="nav_icon" aria-hidden="true">🏅</span><span class="nav_menu" data-swap="Certificates">자격증</span></a>
             </li>
             <li>
-                <button class="nav_icon">📋</button>
-                <button class="nav_menu active" onclick="location.href='board.html'" data-swap="Board">게시판</button>
+                <a class="nav_link" href="board.html"><span class="nav_icon" aria-hidden="true">📋</span><span class="nav_menu active" data-swap="Board">게시판</span></a>
             </li>
             <li>
-                <button class="nav_icon">💡</button>
-                <button class="nav_menu" onclick="location.href='idea.html'" data-swap="Ideas">아이디어</button>
+                <a class="nav_link" href="gallery.html"><span class="nav_icon" aria-hidden="true">🖼️</span><span class="nav_menu" data-swap="Gallery">갤러리</span></a>
             </li>
             <li>
-                <button class="nav_icon">👤</button>
-                <button class="nav_menu" onclick="location.href='profile.html'" data-swap="About Me">자기소개</button>
+                <a class="nav_link" href="csm_review.html"><span class="nav_icon" aria-hidden="true">🍜</span><span class="nav_menu" data-swap="Reviews">맛집 리뷰</span></a>
+            </li>
+            <li>
+                <a class="nav_link" href="idea.html"><span class="nav_icon" aria-hidden="true">💡</span><span class="nav_menu" data-swap="Ideas">아이디어</span></a>
+            </li>
+            <li>
+                <a class="nav_link" href="games.html"><span class="nav_icon" aria-hidden="true">🎮</span><span class="nav_menu" data-swap="Games">게임 소식</span></a>
+            </li>
+            <li>
+                <a class="nav_link" href="profile.html"><span class="nav_icon" aria-hidden="true">👤</span><span class="nav_menu" data-swap="About Me">자기소개</span></a>
             </li>
         </ul>
     </nav>
@@ -183,29 +186,7 @@
     </div>
 
     <script src="js/board.js"></script>
-    <script>
-        function toggleNav() {
-            document.getElementById('sideNav').classList.toggle('nav_hidden');
-        }
-
-        window.addEventListener('DOMContentLoaded', function () {
-            const btn = document.getElementById('loginBtn');
-            if (sessionStorage.getItem('isLoggedIn') === 'true') {
-                btn.textContent = '로그아웃';
-                btn.classList.add('logged');
-            }
-        });
-
-        function handleLoginClick() {
-            if (sessionStorage.getItem('isLoggedIn') === 'true') {
-                sessionStorage.removeItem('isLoggedIn');
-                sessionStorage.removeItem('userName');
-                location.reload();
-            } else {
-                location.href = 'login.html';
-            }
-        }
-    </script>
+    <script src="js/common.js"></script>
     <script src="js/dropdown.js"></script>
     <script src="js/lang.js"></script>
 </body>

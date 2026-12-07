@@ -14,13 +14,16 @@
     text-align: center;
     margin-bottom: 32px;
 }
-.login_logo span {
+.login_logo span,
+.login_logo a {
     font-size: 1.6rem;
     font-weight: bold;
     color: var(--g-ffffff);
     cursor: pointer;
+    text-decoration: none;
 }
-.login_logo span b {
+.login_logo span b,
+.login_logo a b {
     color: #e67e22;
 }
 .login_logo p {

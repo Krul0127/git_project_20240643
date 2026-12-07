@@ -27,6 +27,7 @@ z-index: 20;
 .header_title{
     font-size: 1.2rem;
     margin-left: 6px;
+    text-decoration: none;
 }
 .header_center{
     width: 50%;
@@ -86,5 +87,16 @@ z-index: 20;
     }
     .header_search{
         display: block;
+    }
+    /* 돋보기를 누르면(search_open) 헤더 바로 아래에 검색창이 펼쳐짐 */
+    .header.search_open .header_center{
+        display: block;
+        position: absolute;
+        top: 60px;
+        left: 0;
+        width: 100%;
+        padding: 8px 16px;
+        background-color: var(--g-1a1a1a);
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.5);
     }
 }

@@ -13,24 +13,24 @@ nav{
     padding: 80px 0 0 0;
     list-style: none;
 }
-.nav_wrapper li{
-    display: flex;
-    padding: 10px 16px 10px;
-}
 .nav_wrapper li:hover{
     background-color: #eaeaea;
 }
+/* 아이콘 + 글자 한 줄 전체가 링크 (글자가 숨겨지는 800px 이하에서도 아이콘을 눌러 이동) */
+.nav_link{
+    display: flex;
+    align-items: center;
+    padding: 10px 16px;
+    color: inherit;
+    text-decoration: none;
+}
 .nav_icon{
-    border: none;
-    background-color: transparent;
     font-size: 1.5rem;
 }
 .nav_menu{
     margin: 0 0 0 8px;
     font-size: 1.2rem;
-    border: none;
-    background-color: transparent;
-    cursor: pointer;
+    white-space: nowrap;
 }
 
 /* 햄버거 버튼으로 nav 숨기기 */
@@ -48,9 +48,19 @@ nav.nav_hidden{
     }
 }
 
-/* 400px 작아지면 nav 전체 숨기기 */
+/* 400px 작아지면 nav는 숨겨 두고, 햄버거 버튼을 누르면(nav_open) 글자와 함께 열기 */
 @media screen and (max-width:400px){
+    nav{
+        transform: translateX(-100%);
+    }
+    nav.nav_open{
+        transform: translateX(0);
+        box-shadow: 4px 0 20px rgba(0, 0, 0, 0.6);
+    }
     .nav_wrapper{
-        display: none;
+        min-width: 200px;
+    }
+    .nav_menu{
+        display: inline;
     }
 }

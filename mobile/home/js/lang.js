@@ -23,6 +23,7 @@ const LANG_TITLES = {
     '아이디어 - ChoSungmin': 'Ideas - ChoSungmin',
     '로그인 - ChoSungmin': 'Log In - ChoSungmin',
     '자기소개 - ChoSungmin': 'About Me - ChoSungmin',
+    '게임 소식 - ChoSungmin': 'Game News - ChoSungmin',
     '회원가입 - ChoSungmin': 'Sign Up - ChoSungmin'
 };
 

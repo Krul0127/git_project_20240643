@@ -5,6 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>로그인 - ChoSungmin</title>
+    <meta name="description" content="조성민 포트폴리오 로그인.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="로그인 - ChoSungmin">
+    <meta property="og:description" content="조성민 포트폴리오 로그인.">
     <link rel="icon" type="image/svg+xml" href="imgs/favicon.svg">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
@@ -14,7 +18,6 @@
     <link rel="stylesheet" href="css/reset.css">
     <link rel="stylesheet" href="css/login.css">
     <style>
-        * { box-sizing: border-box; }
         body {
             background-color: var(--g-111111);
             color: var(--g-eeeeee);
@@ -24,99 +27,7 @@
             justify-content: center;
             font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
         }
-
-        .login_box {
-            background-color: var(--g-1a1a1a);
-            border: 1px solid var(--g-2a2a2a);
-            border-radius: 14px;
-            padding: 48px 40px;
-            width: 100%;
-            max-width: 400px;
-        }
-
-        .login_logo {
-            text-align: center;
-            margin-bottom: 32px;
-        }
-        .login_logo span {
-            font-size: 1.6rem;
-            font-weight: bold;
-            color: var(--g-ffffff);
-            cursor: pointer;
-        }
-        .login_logo span b {
-            color: #e67e22;
-        }
-        .login_logo p {
-            font-size: 0.85rem;
-            color: var(--g-666666);
-            margin-top: 6px;
-        }
-
-        .login_label {
-            font-size: 0.82rem;
-            color: var(--g-888888);
-            margin-bottom: 6px;
-            display: block;
-        }
-        .login_input {
-            width: 100%;
-            height: 44px;
-            background-color: var(--g-2a2a2a);
-            border: 1px solid var(--g-333333);
-            border-radius: 8px;
-            color: var(--g-eeeeee);
-            padding: 0 14px;
-            font-size: 0.95rem;
-            margin-bottom: 16px;
-            transition: border-color 0.2s;
-        }
-        .login_input:focus {
-            border-color: #e67e22;
-            outline: none;
-        }
-        .login_input::placeholder { color: var(--g-555555); }
-
-        .login_btn {
-            width: 100%;
-            height: 46px;
-            background-color: #e67e22;
-            border: none;
-            border-radius: 8px;
-            color: #fff;
-            font-size: 1rem;
-            font-weight: bold;
-            cursor: pointer;
-            margin-top: 4px;
-            transition: background-color 0.2s;
-        }
-        .login_btn:hover { background-color: #cf6d17; }
-
-        .login_error {
-            display: none;
-            background-color: var(--g-2a1a1a);
-            border: 1px solid #c0392b;
-            color: #e74c3c;
-            border-radius: 8px;
-            padding: 10px 14px;
-            font-size: 0.85rem;
-            margin-bottom: 16px;
-            text-align: center;
-        }
-        .login_error.show { display: block; }
-
-        .login_back {
-            text-align: center;
-            margin-top: 20px;
-        }
-        .login_back button {
-            background: none;
-            border: none;
-            color: var(--g-555555);
-            font-size: 0.85rem;
-            cursor: pointer;
-        }
-        .login_back button:hover { color: #e67e22; }
+        .login_box { max-width: 400px; }
     </style>
     <link rel="stylesheet" href="css/theme.css">
     <script src="js/theme.js"></script>
@@ -126,7 +37,7 @@
 
     <div class="login_box">
         <div class="login_logo">
-            <span onclick="location.href='exam01.html'">Cho<b>Sungmin</b></span>
+            <a href="exam01.html">Cho<b>Sungmin</b></a>
             <p data-swap="Please log in to continue">로그인 후 이용하세요</p>
         </div>
 

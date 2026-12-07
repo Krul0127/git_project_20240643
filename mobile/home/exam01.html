@@ -5,6 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>조성민 포트폴리오</title>
+    <meta name="description" content="조성민의 웹·모바일 개발 포트폴리오. 수업 과제 프로젝트, 기술 스택, 자격증, GitHub 활동을 모아 두었습니다.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="조성민 포트폴리오">
+    <meta property="og:description" content="조성민의 웹·모바일 개발 포트폴리오. 수업 과제 프로젝트, 기술 스택, 자격증, GitHub 활동을 모아 두었습니다.">
     <link rel="icon" type="image/svg+xml" href="imgs/favicon.svg">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
@@ -30,7 +34,7 @@
         .nav_wrapper { background-color: var(--g-1a1a1a); border-right: 1px solid var(--g-2a2a2a); }
         .nav_wrapper li:hover { background-color: var(--g-252525); }
         .nav_icon, .nav_menu { color: var(--g-cccccc); }
-        .nav_menu:hover { color: #e67e22; }
+        .nav_link:hover .nav_menu { color: #e67e22; }
         .nav_menu.active { color: #e67e22; font-weight: bold; }
         nav { transition: transform 0.3s ease; }
         nav.nav_hidden { transform: translateX(-100%); }
@@ -118,21 +122,6 @@
         }
 
         /* 로그인 버튼 */
-        .header_login_btn {
-            height: 32px;
-            padding: 0 14px;
-            margin-right: 8px;
-            background-color: #e67e22;
-            border: none;
-            border-radius: 6px;
-            color: #fff;
-            font-size: 0.82rem;
-            font-weight: bold;
-            cursor: pointer;
-            transition: background-color 0.2s;
-        }
-        .header_login_btn:hover { background-color: #cf6d17; }
-        .header_login_btn.logged { background-color: var(--g-2a2a2a); border: 1px solid var(--g-444444); color: var(--g-aaaaaa); }
     </style>
     <link rel="stylesheet" href="css/theme.css">
     <script src="js/theme.js"></script>
@@ -144,7 +133,7 @@
         <div class="header_wrap">
             <h1 class="header_start">
                 <button class="header_hambuger" onclick="toggleNav()" aria-label="메뉴 열기">&#9776;</button>
-                <span class="header_title" onclick="location.href='exam01.html'" data-swap="조성민">ChoSungmin</span>
+                <a class="header_title" href="exam01.html" data-swap="조성민">ChoSungmin</a>
             </h1>
             <div class="header_center">
                 <form class="header_form" onsubmit="return false">
@@ -155,9 +144,7 @@
                 </form>
             </div>
             <div class="header_end">
-                <button class="header_login_btn" onclick="handleLoginClick()" id="loginBtn" data-swap="auto">로그인</button>
-                <button class="header_search" aria-label="검색"
-                    onclick="document.getElementById('searchInput').focus()">&#128269;</button>
+                <button class="header_search" aria-label="검색">&#128269;</button>
                 <div class="header_profile"></div>
             </div>
         </div>
@@ -166,28 +153,31 @@
     <nav id="sideNav">
         <ul class="nav_wrapper">
             <li>
-                <button class="nav_icon">🏠</button>
-                <button class="nav_menu active" onclick="location.href='exam01.html'" data-swap="Home">홈</button>
+                <a class="nav_link" href="exam01.html"><span class="nav_icon" aria-hidden="true">🏠</span><span class="nav_menu active" data-swap="Home">홈</span></a>
             </li>
             <li>
-                <button class="nav_icon">💼</button>
-                <button class="nav_menu" onclick="location.href='exam01.html#projects'" data-swap="Projects">프로젝트</button>
+                <a class="nav_link" href="exam01.html#projects"><span class="nav_icon" aria-hidden="true">💼</span><span class="nav_menu" data-swap="Projects">프로젝트</span></a>
             </li>
             <li>
-                <button class="nav_icon">🏅</button>
-                <button class="nav_menu" onclick="location.href='exam01.html#certs'" data-swap="Certificates">자격증</button>
+                <a class="nav_link" href="exam01.html#certs"><span class="nav_icon" aria-hidden="true">🏅</span><span class="nav_menu" data-swap="Certificates">자격증</span></a>
             </li>
             <li>
-                <button class="nav_icon">📋</button>
-                <button class="nav_menu" onclick="location.href='board.html'" data-swap="Board">게시판</button>
+                <a class="nav_link" href="board.html"><span class="nav_icon" aria-hidden="true">📋</span><span class="nav_menu" data-swap="Board">게시판</span></a>
             </li>
             <li>
-                <button class="nav_icon">💡</button>
-                <button class="nav_menu" onclick="location.href='idea.html'" data-swap="Ideas">아이디어</button>
+                <a class="nav_link" href="gallery.html"><span class="nav_icon" aria-hidden="true">🖼️</span><span class="nav_menu" data-swap="Gallery">갤러리</span></a>
             </li>
             <li>
-                <button class="nav_icon">👤</button>
-                <button class="nav_menu" onclick="location.href='profile.html'" data-swap="About Me">자기소개</button>
+                <a class="nav_link" href="csm_review.html"><span class="nav_icon" aria-hidden="true">🍜</span><span class="nav_menu" data-swap="Reviews">맛집 리뷰</span></a>
+            </li>
+            <li>
+                <a class="nav_link" href="idea.html"><span class="nav_icon" aria-hidden="true">💡</span><span class="nav_menu" data-swap="Ideas">아이디어</span></a>
+            </li>
+            <li>
+                <a class="nav_link" href="games.html"><span class="nav_icon" aria-hidden="true">🎮</span><span class="nav_menu" data-swap="Games">게임 소식</span></a>
+            </li>
+            <li>
+                <a class="nav_link" href="profile.html"><span class="nav_icon" aria-hidden="true">👤</span><span class="nav_menu" data-swap="About Me">자기소개</span></a>
             </li>
         </ul>
     </nav>
@@ -308,23 +298,35 @@
             </div>
         </section>
 
-        <p class="footer">© 2026 Cho Sungmin. All rights reserved. 10월 26일 중간고사 프로젝트</p>
+        <p class="footer">© 2026 Cho Sungmin. All rights reserved.</p>
     </main>
 
     <script>
-        function toggleNav() {
-            document.getElementById('sideNav').classList.toggle('nav_hidden');
+        // 한글로 검색해도 영어 태그가 찾아지게 (예: 코틀린 → Kotlin), 반대도 마찬가지
+        const SEARCH_ALIASES = [
+            ['코틀린', 'kotlin'], ['안드로이드', 'android'], ['자바스크립트', 'javascript', 'js'],
+            ['자바', 'java'], ['파이썬', 'python'], ['깃허브', 'github'], ['깃', 'git'],
+            ['부트스트랩', 'bootstrap'], ['반응형', '미디어쿼리', 'responsive'], ['웹', 'web'], ['모바일', 'mobile']
+        ];
+
+        function searchWords(keyword) {
+            const words = [keyword];
+            SEARCH_ALIASES.forEach(group => {
+                if (group.includes(keyword)) words.push(...group);
+            });
+            return words;
         }
 
         // 프로젝트 검색 (카드의 data-name 에서 찾음)
         function searchCards(scroll) {
             const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+            const words = searchWords(keyword);
             const cards = document.querySelectorAll('.card_col');
             let visibleCount = 0;
 
             cards.forEach(card => {
                 const name = card.getAttribute('data-name').toLowerCase();
-                if (keyword === '' || name.includes(keyword)) {
+                if (keyword === '' || words.some(w => name.includes(w))) {
                     card.classList.remove('hidden');
                     visibleCount++;
                 } else {
@@ -350,13 +352,33 @@
         //   - 기술: HTML5, CSS3
         //   - 결과: index.html      (웹 과제만, 생략하면 index.html 또는 첫 번째 html)
         const GITHUB_REPO = 'Krul0127/git_project_20240643';
-        // GitHub Pages 주소: 저장소 파일이 그대로 웹사이트로 열려서, 웹 과제의 실행 결과를 바로 볼 수 있음
-        const PAGES_URL = 'https://krul0127.github.io/git_project_20240643/';
         const PROJECT_ROOTS = {
             mobile:  { label: '모바일 웹',  icon: '🌐', thumb: 'thumb_web',     web: true  },
             android: { label: '안드로이드', icon: '🤖', thumb: 'thumb_android', web: false }
         };
         const EXCLUDE_FOLDERS = ['mobile/home'];   // 이 포트폴리오 자체는 제외
+        // 결과 보기 주소: 과제 저장소의 GitHub Pages (저장소 Settings → Pages 에서 main 브랜치를 켜야 열림)
+        const DEMO_BASE = 'https://krul0127.github.io/git_project_20240643/';
+
+        // GitHub API는 로그인 없이 1시간에 60번까지만 부를 수 있어서, 받아온 결과를 10분 동안 저장해 두고 다시 씀
+        const CACHE_MINUTES = 10;
+
+        async function cachedFetch(url, asText) {
+            const key = 'csm_cache:' + url;
+            let saved = null;
+            try { saved = JSON.parse(localStorage.getItem(key)); } catch (e) { /* 깨진 값은 무시 */ }
+            if (saved && Date.now() - saved.time < CACHE_MINUTES * 60 * 1000) return saved.data;
+            try {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error(res.status);
+                const data = asText ? await res.text() : await res.json();
+                try { localStorage.setItem(key, JSON.stringify({ time: Date.now(), data: data })); } catch (e) { /* 저장 공간 부족 */ }
+                return data;
+            } catch (e) {
+                if (saved) return saved.data;   // 한도 초과 등으로 실패하면 예전에 받아 둔 값이라도 보여줌
+                throw e;
+            }
+        }
 
         function parseReadme(text) {
             const info = { title: '', desc: '', tags: [], demo: '' };
@@ -402,7 +424,7 @@
             if (p.demo) {
                 const a = document.createElement('a');
                 a.className = 'btn btn-sm btn_main';
-                a.href = PAGES_URL + p.path + '/' + p.demo;   // 예: .../git_project_20240643/mobile/9th/lotto.html
+                a.href = DEMO_BASE + p.path + '/' + p.demo;
                 a.target = '_blank';
                 a.rel = 'noopener noreferrer';
                 a.textContent = '결과 보기';
@@ -423,9 +445,7 @@
         async function loadProjects() {
             const grid = document.getElementById('cardGrid');
             try {
-                const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/git/trees/HEAD?recursive=1`);
-                if (!res.ok) throw new Error(res.status);
-                const tree = (await res.json()).tree;
+                const tree = (await cachedFetch(`https://api.github.com/repos/${GITHUB_REPO}/git/trees/HEAD?recursive=1`)).tree;
                 const paths = tree.map(t => t.path);
 
                 // mobile/xxx, android/xxx 폴더 찾기
@@ -439,8 +459,9 @@
                     const weekNum = (folder.match(/\d+/) || [])[0];
                     let info = { title: '', desc: '', tags: [], demo: '' };
                     if (paths.includes(path + '/README.md')) {
-                        const r = await fetch(`https://raw.githubusercontent.com/${GITHUB_REPO}/HEAD/${path}/README.md`);
-                        if (r.ok) info = parseReadme(await r.text());
+                        try {
+                            info = parseReadme(await cachedFetch(`https://raw.githubusercontent.com/${GITHUB_REPO}/HEAD/${path}/README.md`, true));
+                        } catch (e) { /* README를 못 읽으면 기본 제목/설명 사용 */ }
                     }
                     // 결과 페이지: README에 없으면 index.html → 첫 번째 html
                     if (root.web && !info.demo) {
@@ -484,11 +505,7 @@
 
         function loadCommits() {
             const list = document.getElementById('commitList');
-            fetch(`https://api.github.com/repos/${GITHUB_REPO}/commits?per_page=${COMMIT_COUNT}`)
-                .then(res => {
-                    if (!res.ok) throw new Error(res.status);
-                    return res.json();
-                })
+            cachedFetch(`https://api.github.com/repos/${GITHUB_REPO}/commits?per_page=${COMMIT_COUNT}`)
                 .then(commits => {
                     list.innerHTML = '';
                     if (commits.length === 0) {
@@ -522,7 +539,7 @@
 
                         const d = document.createElement('span');
                         d.className = 'commit_date';
-                        d.textContent = `${date.getMonth() + 1}월 ${date.getDate()}일`;
+                        d.textContent = `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`;
                         a.append(d);
 
                         list.appendChild(a);
@@ -534,24 +551,16 @@
         }
 
         window.addEventListener('DOMContentLoaded', function() {
-            loadProjects();
+            // 다른 페이지 헤더에서 검색하고 넘어온 경우 (exam01.html?q=검색어)
+            const q = new URLSearchParams(location.search).get('q');
+            if (q) document.getElementById('searchInput').value = q;
+            loadProjects().then(() => {
+                if (q) document.getElementById('projects').scrollIntoView();
+            });
             loadCommits();
-            const btn = document.getElementById('loginBtn');
-            if (btn && sessionStorage.getItem('isLoggedIn') === 'true') {
-                btn.textContent = '로그아웃'; btn.classList.add('logged');
-            }
         });
-
-        function handleLoginClick() {
-            if (sessionStorage.getItem("isLoggedIn") === "true") {
-                sessionStorage.removeItem("isLoggedIn");
-                sessionStorage.removeItem("userName");
-                location.reload();
-            } else {
-                location.href = "login.html";
-            }
-        }
     </script>
+    <script src="js/common.js"></script>
     <script src="js/dropdown.js"></script>
     <script src="js/lang.js"></script>
 </body>
