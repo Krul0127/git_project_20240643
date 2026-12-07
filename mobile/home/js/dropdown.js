@@ -1,7 +1,7 @@
 // ===== 헤더 오른쪽 프로필 드롭다운 메뉴 =====
 // 마우스를 올리면(mouseover) 열리고, 메뉴 밖으로 나가면(mouseout) 닫힘.
 // 휴대폰처럼 마우스가 없으면 프로필을 눌러서(click) 열고 닫음. 메뉴 바깥을 누르거나 Esc를 눌러도 닫힘.
-// 메뉴 항목에 마우스를 올리면 색이 바뀌고, data-swap 으로 한글 ↔ 영어도 바뀜 (js/hover.js).
+// 메뉴 항목에 마우스를 올리면 색이 바뀜. data-swap 은 영문 모드에서 쓰는 영어 문구 (js/lang.js).
 
 window.addEventListener('DOMContentLoaded', function () {
     const profile = document.querySelector('.header_profile');
@@ -18,9 +18,9 @@ window.addEventListener('DOMContentLoaded', function () {
         'divider'
     ];
     if (user) {
-        items.push({ text: '🚪 로그아웃', swap: '🚪 Logout', action: logout });
+        items.push({ text: '🚪 로그아웃', swap: '🚪 Log Out', action: logout });
     } else {
-        items.push({ text: '🔑 로그인', swap: '🔑 Login', href: 'login.html' });
+        items.push({ text: '🔑 로그인', swap: '🔑 Log In', href: 'login.html' });
         items.push({ text: '📝 회원가입', swap: '📝 Sign Up', href: 'register.html' });
     }
 
@@ -43,8 +43,12 @@ window.addEventListener('DOMContentLoaded', function () {
     head.className = 'dropdown_head';
     const name = document.createElement('b');
     name.textContent = user ? '👋 ' + user + '님' : '👋 반가워요!';
+    name.setAttribute('data-swap', user ? '👋 Hi, ' + user : '👋 Welcome!');   // 영문 모드 문구 (js/lang.js)
     head.appendChild(name);
-    head.appendChild(document.createTextNode(user ? '로그인 중이에요' : '로그인하면 게시판에 글을 쓸 수 있어요'));
+    const desc = document.createElement('span');
+    desc.textContent = user ? '로그인 중이에요' : '로그인하면 게시판에 글을 쓸 수 있어요';
+    desc.setAttribute('data-swap', user ? 'You are logged in' : 'Log in to write posts on the board');
+    head.appendChild(desc);
     menu.appendChild(head);
 
     items.forEach(function (item) {
