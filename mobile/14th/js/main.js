@@ -24,30 +24,42 @@ function showStatus(text, isError) {
     statusEl.classList.toggle('error', !!isError);
 }
 
+// 인증키가 없을 때(온라인, GitHub Pages) 쓰는 중계 서버. 인증키는 Vercel 에만 있음 (mobile/home/api/tour.js)
+const PROXY_URL = 'https://20240643-homepage.vercel.app/api/tour';
+
 // .env 의 값 가져오기
 // Live Server 는 .env 처럼 점(.)으로 시작하는 파일을 막아서, node make-env.js 로 만든 js/env.js(window.ENV)를 읽음
-async function loadEnv() {
+// js/env.js 가 없거나 키가 비어 있으면 null → 중계 서버 사용
+function loadEnv() {
     const env = window.ENV;
-    if (!env) throw new Error('js/env.js 가 없어요. 14th 폴더에서 터미널에 node make-env.js 를 한 번 실행하세요.');
-    if (!env.TOUR_API_KEY) throw new Error('.env 에 TOUR_API_KEY(인증키)를 입력하고 node make-env.js 를 다시 실행하세요.');
-    return env;
+    return env && env.TOUR_API_KEY ? env : null;
 }
 
 // 한국관광공사 국문 관광정보 API 호출 (필수: serviceKey, MobileOS, MobileApp / _type=json 이면 JSON 응답)
+//   내 PC(키 있음) → API 를 바로 호출 / 온라인(키 없음) → 중계 서버가 키를 붙여서 대신 호출
 async function callTourApi(operation, params) {
-    const env = await loadEnv();
-    const base = (env.TOUR_API_ENDPOINT || 'https://apis.data.go.kr/B551011/KorService2').replace(/\/?$/, '/');
-    const key = env.TOUR_API_KEY.includes('%') ? env.TOUR_API_KEY : encodeURIComponent(env.TOUR_API_KEY);
-    const qs = new URLSearchParams({ MobileOS: 'ETC', MobileApp: 'GyeonggiTour', _type: 'json', ...params });
-    const res = await fetch(base + operation + '?serviceKey=' + key + '&' + qs);
+    const env = loadEnv();
+    let url;
+    if (env) {
+        const base = (env.TOUR_API_ENDPOINT || 'https://apis.data.go.kr/B551011/KorService2').replace(/\/?$/, '/');
+        const key = env.TOUR_API_KEY.includes('%') ? env.TOUR_API_KEY : encodeURIComponent(env.TOUR_API_KEY);
+        const qs = new URLSearchParams({ MobileOS: 'ETC', MobileApp: 'GyeonggiTour', _type: 'json', ...params });
+        url = base + operation + '?serviceKey=' + key + '&' + qs;
+    } else {
+        url = PROXY_URL + '?' + new URLSearchParams({ op: operation, ...params });
+    }
+    const res = await fetch(url);
     const text = await res.text();
+    let data = null;
     try {
-        return JSON.parse(text);
+        data = JSON.parse(text);
     } catch (e) {
         // 인증키 오류 등은 XML 로 올 때가 있어서 메시지만 뽑아서 보여 줌
         const msg = (text.match(/<returnAuthMsg>([^<]*)/) || text.match(/<resultMsg>([^<]*)/) || [])[1];
         throw new Error('API 오류: ' + (msg || ('HTTP ' + res.status)));
     }
+    if (data && data.error) throw new Error('API 오류: ' + data.error);   // 중계 서버가 보낸 오류
+    return data;
 }
 
 // 응답에서 이름이 key 인 값 찾기 (응답 구조가 조금 달라도 동작하도록)

@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/api/gbus/:path*", "destination": "/api/gbus" }
+  ]
+}

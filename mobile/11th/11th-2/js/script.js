@@ -26,6 +26,7 @@ const APP_SETTINGS = { // 앱 전체 설정 모음
   movieApi: { // 영화 정보 API 설정 (TMDB - themoviedb.org)
     apiKey: (window.ENV && window.ENV.TMDB_API_KEY) || '', // TMDB API 키는 .env 에 저장 → node make-env.js 로 만든 js/env.js 에서 읽음 (없으면 샘플 데이터)
     baseUrl: 'https://api.themoviedb.org/3', // API 기본 주소
+    proxyUrl: 'https://20240643-homepage.vercel.app/api/tmdb', // 키가 없을 때(온라인) 쓰는 중계 서버 - 키는 Vercel 에만 있음 (mobile/home/api/tmdb.js)
     imageBaseUrl: 'https://image.tmdb.org/t/p/w500', // 포스터 이미지 주소 앞부분
     backdropBaseUrl: 'https://image.tmdb.org/t/p/w1280', // 배너용 가로 배경 이미지 주소 앞부분
     language: 'ko-KR', // 한국어로 받기
@@ -170,7 +171,7 @@ function waitLikeServer() { // 기다리기 함수
 
 // 앱을 시작할 때 영화 목록 전체를 한 번 불러오는 함수 (API 키가 있으면 TMDB, 없거나 실패하면 샘플)
 async function loadMovieCatalog() { // 영화 목록 불러오기 함수
-  if (APP_SETTINGS.movieApi.apiKey) { // API 키가 있으면
+  if (APP_SETTINGS.movieApi.apiKey || APP_SETTINGS.movieApi.proxyUrl) { // API 키나 중계 서버가 있으면
     try { // 실패할 수 있으니 시도
       appState.movieCatalog = await fetchCatalogFromTmdb(); // TMDB에서 가져오기
       appState.movieSource = 'tmdb'; // 출처 기억
@@ -302,9 +303,16 @@ async function callTmdb(path, params) { // TMDB 호출 함수
   const settings = APP_SETTINGS.movieApi; // API 설정
   const query = new URLSearchParams(Object.assign({ language: settings.language }, params)); // 주소 뒤에 붙일 값들
   const headers = { accept: 'application/json' }; // JSON으로 받기
-  if (settings.apiKey.length > 40) headers.Authorization = 'Bearer ' + settings.apiKey; // 긴 키 = v4 읽기 토큰 → 헤더로 보냄
-  else query.set('api_key', settings.apiKey); // 짧은 키 = v3 API 키 → 주소에 붙임
-  const response = await fetch(settings.baseUrl + path + '?' + query, { headers: headers, signal: AbortSignal.timeout(settings.timeoutMs) }); // 요청 보내기
+  let url; // 요청 주소
+  if (settings.apiKey) { // 내 PC: 키로 TMDB 바로 호출
+    if (settings.apiKey.length > 40) headers.Authorization = 'Bearer ' + settings.apiKey; // 긴 키 = v4 읽기 토큰 → 헤더로 보냄
+    else query.set('api_key', settings.apiKey); // 짧은 키 = v3 API 키 → 주소에 붙임
+    url = settings.baseUrl + path + '?' + query; // TMDB 주소
+  } else { // 온라인: 중계 서버가 키를 붙여서 대신 호출
+    query.set('path', path); // 어떤 TMDB 주소인지
+    url = settings.proxyUrl + '?' + query; // 중계 서버 주소
+  } // 주소 고르기 끝
+  const response = await fetch(url, { headers: headers, signal: AbortSignal.timeout(settings.timeoutMs) }); // 요청 보내기
   if (!response.ok) throw new Error('TMDB 요청 실패: ' + response.status); // 실패 코드면 오류
   return response.json(); // JSON으로 돌려주기
 } // TMDB 호출 함수 끝

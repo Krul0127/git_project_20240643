@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:web": "vite build --mode web --outDir ../web --emptyOutDir"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.75.0",
