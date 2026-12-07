@@ -1,0 +1,20 @@
+{
+  "name": "gbus",
+  "private": true,
+  "description": "경기도 버스도착정보 조회 웹사이트 (React + Express)",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "live": "npm run build -w client && npm run dev -w server",
+    "dev": "concurrently -n server,client -c blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client && npm run build -w server",
+    "start": "npm run start -w server",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
+    "verify": "npm run verify -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
