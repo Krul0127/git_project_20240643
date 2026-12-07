@@ -1,0 +1,79 @@
+<!DOCTYPE html> <!-- HTML5 문서임을 선언 -->
+<html lang="ko"> <!-- 문서 언어를 한국어로 지정 -->
+<head> <!-- 문서 정보 영역 시작 -->
+  <meta charset="UTF-8"> <!-- 한글이 깨지지 않도록 UTF-8 사용 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- 모바일 화면 크기에 맞춤 -->
+  <title>여행 맛집 날씨</title> <!-- 브라우저 탭 제목 -->
+  <link rel="stylesheet" href="css/style.css"> <!-- 스타일 파일 연결 -->
+</head> <!-- 문서 정보 영역 끝 -->
+<body> <!-- 화면 내용 시작 -->
+
+  <!-- ===== 상단: 앱 이름 + 현재 위치 ===== -->
+  <header class="app-header"> <!-- 화면 맨 위 머리 영역 -->
+    <h1 class="app-title">🧳 여행 맛집 날씨</h1> <!-- 앱 이름 -->
+    <div class="location-bar"> <!-- 현재 위치 한 줄 -->
+      <span class="location-icon">📍</span> <!-- 위치 아이콘 -->
+      <span id="locationName" class="location-name">위치 확인 중...</span> <!-- 현재 위치 이름이 들어갈 자리 -->
+      <button id="findLocationAgainButton" class="small-button" type="button">위치 다시 찾기</button> <!-- 위치를 다시 찾는 버튼 -->
+    </div> <!-- 현재 위치 한 줄 끝 -->
+  </header> <!-- 머리 영역 끝 -->
+
+  <!-- ===== 인터넷 끊김 안내 (평소엔 숨김) ===== -->
+  <div id="offlineNotice" class="offline-notice" hidden> <!-- 인터넷이 끊겼을 때만 보이는 띠 -->
+    📡 인터넷 연결이 끊겼어요. 이미 받은 정보는 계속 볼 수 있어요. <!-- 안내 문구 -->
+  </div> <!-- 인터넷 끊김 안내 끝 -->
+
+  <!-- ===== 위치를 못 찾았을 때 도움말 (평소엔 숨김) ===== -->
+  <section id="locationHelpBox" class="location-help" hidden> <!-- 위치 실패 시 보이는 상자 -->
+    <p id="locationHelpMessage" class="location-help-message"></p> <!-- 실패 이유가 들어갈 자리 -->
+    <button id="retryLocationButton" class="main-button" type="button">위치 권한 다시 시도</button> <!-- 위치 다시 시도 버튼 -->
+    <div class="manual-location"> <!-- 직접 위치 고르기 묶음 -->
+      <label for="manualLocationSelect">또는 직접 위치 고르기</label> <!-- 선택 상자 이름표 -->
+      <select id="manualLocationSelect"></select> <!-- 위치 목록 (JS가 채움) -->
+      <button id="useManualLocationButton" class="main-button" type="button">이 위치로 보기</button> <!-- 고른 위치로 보기 버튼 -->
+    </div> <!-- 직접 위치 고르기 묶음 끝 -->
+  </section> <!-- 위치 도움말 상자 끝 -->
+
+  <!-- ===== 홈 화면 ===== -->
+  <main id="homeScreen" class="screen"> <!-- 홈 화면 전체 -->
+
+    <!-- 날씨 영역 -->
+    <section id="weatherSection" class="card"> <!-- 날씨 카드 -->
+      <h2 class="card-title">오늘 날씨</h2> <!-- 카드 제목 -->
+      <div class="section-status"></div> <!-- 로딩/오류 안내가 들어갈 자리 -->
+      <div class="section-content weather-content"></div> <!-- 날씨 내용이 들어갈 자리 -->
+    </section> <!-- 날씨 카드 끝 -->
+
+    <!-- 음식 종류 선택 영역 -->
+    <nav class="category-bar" aria-label="음식 종류"> <!-- 음식 종류 버튼 줄 -->
+      <div id="categoryButtonList" class="category-list"></div> <!-- 음식 종류 버튼들이 들어갈 자리 (JS가 채움) -->
+    </nav> <!-- 음식 종류 버튼 줄 끝 -->
+
+    <!-- 주변 맛집 영역 -->
+    <section id="restaurantSection" class="card"> <!-- 맛집 카드 -->
+      <h2 class="card-title">주변 맛집</h2> <!-- 카드 제목 -->
+      <div class="section-status"></div> <!-- 로딩/오류/빈 결과 안내가 들어갈 자리 -->
+      <ul class="section-content restaurant-list"></ul> <!-- 맛집 목록이 들어갈 자리 -->
+    </section> <!-- 맛집 카드 끝 -->
+
+  </main> <!-- 홈 화면 끝 -->
+
+  <!-- ===== 맛집 상세 화면 (처음엔 숨김) ===== -->
+  <section id="detailScreen" class="screen" hidden> <!-- 상세 화면 전체 -->
+    <button id="backToHomeButton" class="small-button" type="button">← 목록으로</button> <!-- 홈으로 돌아가는 버튼 -->
+    <div class="card"> <!-- 상세 정보 카드 -->
+      <h2 id="detailName" class="detail-name"></h2> <!-- 맛집 이름 -->
+      <p id="detailCategory" class="detail-row"></p> <!-- 음식 종류 -->
+      <p id="detailDistance" class="detail-row"></p> <!-- 거리 -->
+      <p id="detailAddress" class="detail-row"></p> <!-- 주소 (정보가 있을 때만 보임) -->
+      <iframe id="detailMap" class="detail-map" title="맛집 위치 지도" loading="lazy"></iframe> <!-- 작은 지도 -->
+      <div class="detail-buttons"> <!-- 위치 확인 / 길찾기 버튼 묶음 -->
+        <a id="openMapLink" class="main-button" target="_blank" rel="noopener">🗺️ 지도에서 위치 보기</a> <!-- 큰 지도로 위치 보기 -->
+        <a id="openDirectionsLink" class="main-button" target="_blank" rel="noopener">🧭 길찾기</a> <!-- 길찾기 앱/사이트로 이동 -->
+      </div> <!-- 버튼 묶음 끝 -->
+    </div> <!-- 상세 정보 카드 끝 -->
+  </section> <!-- 상세 화면 끝 -->
+
+  <script src="js/script.js"></script> <!-- 동작 스크립트 연결 -->
+</body> <!-- 화면 내용 끝 -->
+</html> <!-- 문서 끝 -->

@@ -1,0 +1,157 @@
+/* ===== 1. 공통 색상 (여기만 바꾸면 전체 색이 바뀜) ===== */
+:root { /* 문서 전체에서 쓰는 변수 모음 */
+  --main-color: #ff7a45; /* 대표 색 (주황) */
+  --main-color-dark: #e8622c; /* 대표 색의 진한 버전 (눌렀을 때) */
+  --background-color: #fff7f2; /* 화면 배경색 */
+  --card-color: #ffffff; /* 카드 배경색 */
+  --text-color: #2b2b2b; /* 기본 글자색 */
+  --sub-text-color: #777777; /* 흐린 글자색 */
+  --error-color: #d93838; /* 오류 글자색 */
+  --border-radius: 14px; /* 모서리 둥글기 */
+} /* 변수 모음 끝 */
+
+/* ===== 2. 기본 설정 ===== */
+* { box-sizing: border-box; } /* 크기 계산에 테두리와 여백 포함 */
+body { /* 화면 전체 */
+  margin: 0 auto; /* 가운데 정렬 */
+  max-width: 480px; /* 모바일 화면 폭으로 제한 */
+  padding: 0 16px 32px; /* 양옆과 아래 여백 */
+  background: var(--background-color); /* 배경색 */
+  color: var(--text-color); /* 글자색 */
+  font-family: "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; /* 한글 글꼴 */
+} /* 화면 전체 끝 */
+[hidden] { display: none !important; } /* hidden 속성이 있으면 무조건 숨김 */
+
+/* ===== 3. 상단 머리 영역 ===== */
+.app-header { padding: 20px 0 8px; } /* 머리 영역 위아래 여백 */
+.app-title { margin: 0 0 8px; font-size: 22px; } /* 앱 이름 크기 */
+.location-bar { display: flex; align-items: center; gap: 6px; } /* 위치 줄을 가로로 배치 */
+.location-name { flex: 1; font-weight: bold; } /* 위치 이름이 남는 공간 차지 */
+
+/* ===== 4. 버튼 ===== */
+.small-button { /* 작은 버튼 */
+  border: 1px solid var(--main-color); /* 테두리 */
+  background: #fff; /* 흰 배경 */
+  color: var(--main-color); /* 글자색 */
+  border-radius: 999px; /* 알약 모양 */
+  padding: 6px 12px; /* 안쪽 여백 */
+  font-size: 13px; /* 글자 크기 */
+  cursor: pointer; /* 손가락 커서 */
+} /* 작은 버튼 끝 */
+.main-button { /* 큰 버튼 */
+  display: inline-block; /* 링크도 버튼처럼 보이게 */
+  border: none; /* 테두리 없음 */
+  background: var(--main-color); /* 대표 색 배경 */
+  color: #fff; /* 흰 글자 */
+  border-radius: 10px; /* 모서리 둥글게 */
+  padding: 10px 16px; /* 안쪽 여백 */
+  font-size: 15px; /* 글자 크기 */
+  text-align: center; /* 글자 가운데 */
+  text-decoration: none; /* 링크 밑줄 없앰 */
+  cursor: pointer; /* 손가락 커서 */
+} /* 큰 버튼 끝 */
+.main-button:active { background: var(--main-color-dark); } /* 누르는 동안 진한 색 */
+
+/* ===== 5. 카드 (날씨, 맛집, 상세) ===== */
+.card { /* 카드 공통 */
+  background: var(--card-color); /* 흰 배경 */
+  border-radius: var(--border-radius); /* 모서리 둥글게 */
+  padding: 16px; /* 안쪽 여백 */
+  margin-top: 12px; /* 위쪽 간격 */
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); /* 살짝 그림자 */
+} /* 카드 공통 끝 */
+.card-title { margin: 0 0 10px; font-size: 17px; } /* 카드 제목 */
+
+/* ===== 6. 로딩 / 오류 / 빈 결과 안내 ===== */
+.section-status:empty { display: none; } /* 안내 문구가 없으면 숨김 */
+.section-status { color: var(--sub-text-color); text-align: center; padding: 12px 0; } /* 안내 문구 기본 모양 */
+.section-status.is-error { color: var(--error-color); } /* 오류일 때 빨간 글자 */
+.section-status button { margin-top: 8px; } /* 안내 안의 버튼 위 간격 */
+.loading-spinner { /* 빙글빙글 도는 로딩 표시 */
+  display: inline-block; /* 글자처럼 한 줄에 */
+  width: 18px; height: 18px; /* 크기 */
+  border: 3px solid #ffd8c7; /* 연한 테두리 */
+  border-top-color: var(--main-color); /* 위쪽만 진한 색 → 도는 것처럼 보임 */
+  border-radius: 50%; /* 동그랗게 */
+  animation: spin 0.8s linear infinite; /* 계속 회전 */
+  vertical-align: middle; /* 글자와 높이 맞춤 */
+  margin-right: 6px; /* 글자와 간격 */
+} /* 로딩 표시 끝 */
+@keyframes spin { to { transform: rotate(360deg); } } /* 한 바퀴 회전 */
+
+/* ===== 7. 날씨 ===== */
+.weather-content { display: flex; align-items: center; gap: 14px; } /* 아이콘과 글자를 가로로 */
+.weather-content:empty { display: none; } /* 내용이 없으면 숨김 */
+.weather-icon { font-size: 48px; } /* 날씨 아이콘 크게 */
+.weather-temperature { font-size: 30px; font-weight: bold; } /* 온도 크게 */
+.weather-detail { color: var(--sub-text-color); font-size: 14px; } /* 체감온도, 습도 등 */
+
+/* ===== 8. 위치 도움말 상자 ===== */
+.location-help { /* 위치 실패 상자 */
+  background: #fff0f0; /* 연한 빨간 배경 */
+  border: 1px solid #ffc9c9; /* 연한 빨간 테두리 */
+  border-radius: var(--border-radius); /* 모서리 둥글게 */
+  padding: 14px; /* 안쪽 여백 */
+  margin-top: 12px; /* 위쪽 간격 */
+} /* 위치 실패 상자 끝 */
+.location-help-message { margin: 0 0 10px; color: var(--error-color); } /* 실패 이유 글자 */
+.manual-location { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; } /* 직접 고르기 줄 */
+.manual-location label { width: 100%; font-size: 14px; } /* 이름표는 한 줄 전체 */
+.manual-location select { flex: 1; padding: 9px; border-radius: 8px; border: 1px solid #ddd; } /* 선택 상자 */
+
+/* ===== 9. 오프라인 안내 띠 ===== */
+.offline-notice { /* 인터넷 끊김 띠 */
+  background: #333; /* 어두운 배경 */
+  color: #fff; /* 흰 글자 */
+  padding: 10px 12px; /* 안쪽 여백 */
+  border-radius: 10px; /* 모서리 둥글게 */
+  font-size: 14px; /* 글자 크기 */
+  margin-top: 8px; /* 위쪽 간격 */
+} /* 인터넷 끊김 띠 끝 */
+
+/* ===== 10. 음식 종류 버튼 줄 ===== */
+.category-bar { margin-top: 14px; overflow-x: auto; } /* 버튼이 많으면 옆으로 밀어서 보기 */
+.category-list { display: flex; gap: 8px; padding-bottom: 4px; } /* 버튼을 가로로 나열 */
+.category-button { /* 음식 종류 버튼 */
+  flex-shrink: 0; /* 버튼이 찌그러지지 않게 */
+  border: 1px solid #ddd; /* 연한 테두리 */
+  background: #fff; /* 흰 배경 */
+  border-radius: 999px; /* 알약 모양 */
+  padding: 8px 14px; /* 안쪽 여백 */
+  font-size: 14px; /* 글자 크기 */
+  cursor: pointer; /* 손가락 커서 */
+} /* 음식 종류 버튼 끝 */
+.category-button[aria-pressed="true"] { /* 선택된 음식 종류 버튼 */
+  background: var(--main-color); /* 대표 색 배경 */
+  border-color: var(--main-color); /* 테두리도 같은 색 */
+  color: #fff; /* 흰 글자 */
+} /* 선택된 버튼 끝 */
+
+/* ===== 11. 맛집 목록 ===== */
+.restaurant-list { list-style: none; margin: 0; padding: 0; } /* 목록 점과 여백 없앰 */
+.restaurant-item { /* 맛집 한 줄 */
+  display: flex; /* 가로 배치 */
+  justify-content: space-between; /* 이름은 왼쪽, 거리는 오른쪽 */
+  align-items: center; /* 세로 가운데 */
+  width: 100%; /* 줄 전체 폭 */
+  padding: 12px 4px; /* 안쪽 여백 */
+  border: none; /* 버튼 기본 테두리 없앰 */
+  border-bottom: 1px solid #f0f0f0; /* 줄 사이 구분선 */
+  background: none; /* 버튼 기본 배경 없앰 */
+  text-align: left; /* 글자 왼쪽 정렬 */
+  font-size: 15px; /* 글자 크기 */
+  color: inherit; /* 글자색 물려받기 */
+  cursor: pointer; /* 손가락 커서 */
+} /* 맛집 한 줄 끝 */
+.restaurant-item:active { background: #fff3ec; } /* 누르는 동안 연한 배경 */
+.restaurant-name { font-weight: bold; display: block; } /* 맛집 이름 굵게 */
+.restaurant-category { font-size: 13px; color: var(--sub-text-color); } /* 음식 종류 작게 */
+.restaurant-distance { font-size: 13px; color: var(--main-color); white-space: nowrap; } /* 거리 */
+
+/* ===== 12. 상세 화면 ===== */
+#detailScreen { padding-top: 16px; } /* 상세 화면 위 여백 */
+.detail-name { margin: 0 0 8px; font-size: 22px; } /* 맛집 이름 크게 */
+.detail-row { margin: 4px 0; color: var(--sub-text-color); } /* 정보 한 줄 */
+.detail-map { width: 100%; height: 220px; border: 0; border-radius: 10px; margin: 12px 0; } /* 작은 지도 */
+.detail-buttons { display: flex; gap: 8px; } /* 버튼 두 개 가로로 */
+.detail-buttons .main-button { flex: 1; } /* 두 버튼 폭을 똑같이 */
