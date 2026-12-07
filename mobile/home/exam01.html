@@ -432,6 +432,7 @@
             android: { label: '안드로이드', icon: '🤖', thumb: 'thumb_android', web: false }
         };
         const EXCLUDE_FOLDERS = ['mobile/home'];   // 이 포트폴리오 자체는 제외
+        const EXTRA_FOLDERS = ['mobile/11th/11th-2'];   // 폴더 안에 따로 있는 과제도 카드로 (영화정보)
         // 결과 보기 주소: 과제 저장소의 GitHub Pages (저장소 Settings → Pages 에서 main 브랜치를 켜야 열림)
         const DEMO_BASE = 'https://krul0127.github.io/git_project_20240643/';
 
@@ -525,7 +526,7 @@
 
                 // mobile/xxx, android/xxx 폴더 찾기
                 const folders = tree
-                    .filter(t => t.type === 'tree' && /^(mobile|android)\/[^/]+$/.test(t.path) && !EXCLUDE_FOLDERS.includes(t.path))
+                    .filter(t => t.type === 'tree' && (/^(mobile|android)\/[^/]+$/.test(t.path) || EXTRA_FOLDERS.includes(t.path)) && !EXCLUDE_FOLDERS.includes(t.path))
                     .map(t => t.path);
 
                 const projects = await Promise.all(folders.map(async path => {
