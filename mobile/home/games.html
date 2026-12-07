@@ -151,7 +151,7 @@
 
         <!-- 발매 일정 -->
         <h2 class="game_title" data-swap="📅 Release Schedule">📅 발매 일정</h2>
-        <p class="game_sub">발매일은 각 매체 발표 기준이며 바뀔 수 있어요. 지난 게임은 흐리게 보여요. 게임을 누르면 소개와 관련 뉴스 링크가 나와요.</p>
+        <p class="game_sub">발매일은 각 매체 발표 기준이며 바뀔 수 있어요. 발매 후 2주까지는 흐리게 보이고, 그보다 지난 게임은 목록에서 빠져요. 게임을 누르면 소개와 관련 뉴스 링크가 나와요. <span id="releaseUpdated"></span></p>
         <div class="filter_bar" id="filterBar"></div>
         <div id="releaseList"></div>
 
@@ -206,7 +206,28 @@
               desc: '거대한 몬스터를 사냥하는 헌팅 액션 게임. 2025년 PC·PS5·Xbox로 나온 작품의 Switch 2 버전이에요.' },
             { title: '레이튼 교수와 증기의 신세계', date: '2026-12-10', platforms: ['Switch 2'],
               maker: 'LEVEL-5', search: '레이튼 교수와 증기의 신세계',
-              desc: '레이튼 교수가 수수께끼를 풀며 사건을 해결하는 퍼즐 어드벤처 시리즈의 신작이에요.' }
+              desc: '레이튼 교수가 수수께끼를 풀며 사건을 해결하는 퍼즐 어드벤처 시리즈의 신작이에요.' },
+            { title: 'Path of Exile 2 (정식 출시)', date: '2026-12-11', platforms: ['PC', 'PS5', 'Xbox'],
+              maker: 'Grinding Gear Games', search: '패스 오브 엑자일 2 정식 출시',
+              desc: '핵 앤 슬래시 액션 RPG 「패스 오브 엑자일 2」가 앞서 해보기를 끝내고 1.0 정식 버전으로 출시돼요.' },
+            { title: 'Stranger Than Heaven', date: '2027-01-15', platforms: ['PC', 'PS5', 'Xbox'],
+              maker: 'RGG Studio / SEGA', search: 'Stranger Than Heaven',
+              desc: '「용과 같이」 시리즈 제작진(RGG 스튜디오)이 만드는 신작 액션 어드벤처예요.' },
+            { title: 'Demon Tides', date: '2027-01-21', platforms: ['PS5', 'Switch 2'],
+              maker: 'Fabraz / PM Studios', search: 'Demon Tides',
+              desc: '「Demon Turf」 제작사 Fabraz의 3D 플랫포머 신작이에요. 콘솔판은 다운로드로 먼저 나오고, 실물판은 2027년 후반 예정이에요.' },
+            { title: '메트로이드 Ravenous', date: '2027-01-28', platforms: ['Switch 2'],
+              maker: 'Nintendo', search: 'Metroid Ravenous',
+              desc: '사무스가 주인공인 2D 메트로이드 신작으로, Switch 2 전용이에요.' },
+            { title: 'Until Dawn 2', date: '2027-01-28', platforms: ['PS5'],
+              maker: 'Sony Interactive Entertainment', search: 'Until Dawn 2',
+              desc: '선택에 따라 등장인물의 운명이 바뀌는 호러 어드벤처 「Until Dawn」의 후속작이에요. PS5 전용이에요.' },
+            { title: 'Witchbrook', date: '2027-01-28', platforms: ['PC', 'PS5', 'Xbox', 'Switch 2'],
+              maker: 'Chucklefish', search: 'Witchbrook',
+              desc: '마법 학교에 다니는 견습 마녀가 되어 마을에서 생활하는 생활 시뮬레이션 게임이에요.' },
+            { title: 'Fable', date: '2027-02-23', platforms: ['PC', 'PS5', 'Xbox'],
+              maker: 'Playground Games / Xbox Game Studios', search: 'Fable 2027',
+              desc: '영국 동화풍 판타지 RPG 「페이블」 시리즈를 새로 만든 리부트 작품이에요. 2026년 가을에서 2027년 2월로 연기됐어요.' }
         ];
 
         const NEWS_SITES = [
@@ -217,6 +238,11 @@
             { name: 'IGN', url: 'https://www.ign.com', desc: '해외 게임 뉴스, 리뷰, 트레일러를 가장 빠르게 볼 수 있는 곳이에요.' },
             { name: 'Steam 출시 예정 게임', url: 'https://store.steampowered.com/explore/upcoming/', desc: 'PC 게임 출시 예정작과 찜 목록 순위를 직접 확인할 수 있어요.' }
         ];
+
+        // 위 목록을 마지막으로 고친 날 (페이지에 표시됨). 목록을 갱신하면 이 날짜도 바꿔 주세요.
+        const RELEASES_UPDATED = '2026-12-07';
+        // 발매 후 이 일수가 지난 게임은 목록에서 자동으로 빠짐
+        const HIDE_AFTER_DAYS = 14;
 
         const PLATFORMS = ['전체', 'PC', 'PS5', 'Xbox', 'Switch 2'];
         let currentPlatform = '전체';
@@ -245,10 +271,11 @@
 
             const games = RELEASES
                 .filter(g => currentPlatform === '전체' || g.platforms.includes(currentPlatform))
+                .filter(g => daysUntil(g.date) >= -HIDE_AFTER_DAYS)   // 너무 지난 게임은 숨김
                 .sort((a, b) => a.date.localeCompare(b.date));
 
             if (games.length === 0) {
-                list.innerHTML = '<p class="release_empty">이 기종으로 나오는 게임이 아직 없어요.</p>';
+                list.innerHTML = '<p class="release_empty">이 기종으로 곧 나오는 게임이 아직 없어요.</p>';
                 return;
             }
 
@@ -343,6 +370,7 @@
             });
         }
 
+        document.getElementById('releaseUpdated').textContent = '(일정 갱신: ' + RELEASES_UPDATED.replace(/-/g, '.') + ')';
         renderFilters();
         renderReleases();
         renderNews();
