@@ -79,6 +79,7 @@
         .project_body .skill_tags { margin-bottom: 12px; }
         .project_body .skill_tag { font-size: 0.72rem; padding: 2px 8px; }
         .project_links { display: flex; gap: 6px; }
+        .web_note { font-size: 0.75rem !important; color: var(--g-888888) !important; margin-bottom: 10px !important; flex: 0 !important; }
         .project_links a { font-size: 0.8rem; }
 
         .card_col.hidden { display: none; }
@@ -157,6 +158,9 @@
             </li>
             <li>
                 <a class="nav_link" href="exam01.html#projects"><span class="nav_icon" aria-hidden="true">💼</span><span class="nav_menu" data-swap="Projects">프로젝트</span></a>
+            </li>
+            <li>
+                <a class="nav_link" href="exam01.html#webpages"><span class="nav_icon" aria-hidden="true">🌐</span><span class="nav_menu" data-swap="Web Pages">웹페이지</span></a>
             </li>
             <li>
                 <a class="nav_link" href="exam01.html#certs"><span class="nav_icon" aria-hidden="true">🏅</span><span class="nav_menu" data-swap="Certificates">자격증</span></a>
@@ -252,6 +256,76 @@
         </section>
 
         <!-- 프로젝트 (data-name: 검색 키워드) -->
+        <!-- 웹페이지: 수업 시간에 만든 API 활용 웹페이지 4개 -->
+        <section class="section" id="webpages">
+            <p class="section_title"><span data-swap="🌐 Web Pages">🌐 웹페이지</span> <span style="color:var(--g-555555); letter-spacing:0;" data-swap="· Pages built with public APIs">· 공공·오픈 API를 활용해 만든 페이지</span></p>
+            <div class="row g-3">
+                <div class="col-lg-3 col-md-6 col-12">
+                    <div class="project_card">
+                        <div class="project_thumb" style="background: linear-gradient(135deg, #0f9d77, #0b5e48);">🗺️</div>
+                        <div class="project_body">
+                            <div class="project_week"><span data-swap="Tourism">관광정보</span> · mobile/14th</div>
+                            <h3 data-swap="Gyeonggi Tourist Spots">경기도 관광지</h3>
+                            <p data-swap="Gyeonggi tourist spots by city with photos, search and details.">경기도 시군별 관광지를 사진과 함께 보고, 시군·주소로 검색하고, 소개글을 볼 수 있어요.</p>
+                            <div class="skill_tags"><span class="skill_tag">JavaScript</span><span class="skill_tag" data-swap="Korea Tourism API">한국관광공사 API</span></div>
+                            <p class="web_note" data-swap="⚠️ Needs an API key, data shows only when run locally">⚠️ API 키가 필요해서 데이터는 내 PC(Live Server)에서만 나와요</p>
+                            <div class="project_links">
+                                <a class="btn btn-sm btn_main" href="https://krul0127.github.io/git_project_20240643/mobile/14th/html/index.html" target="_blank" rel="noopener noreferrer" data-swap="Preview">화면 보기</a>
+                                <a class="btn btn-sm btn-outline-light" href="https://github.com/Krul0127/git_project_20240643/tree/HEAD/mobile/14th" target="_blank" rel="noopener noreferrer" data-swap="Code">코드</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6 col-12">
+                    <div class="project_card">
+                        <div class="project_thumb" style="background: linear-gradient(135deg, #2f80ed, #1b4f9c);">🚌</div>
+                        <div class="project_body">
+                            <div class="project_week"><span data-swap="Bus Arrivals">버스도착정보</span> · mobile/12th</div>
+                            <h3 data-swap="Gyeonggi Bus Arrivals">경기 버스 도착정보</h3>
+                            <p data-swap="Stop search, real-time bus arrivals and route info with Gyeonggi public data.">경기도 공공데이터 API로 정류장 검색, 실시간 버스 도착정보, 노선정보를 보여줘요.</p>
+                            <div class="skill_tags"><span class="skill_tag">React</span><span class="skill_tag">TypeScript</span><span class="skill_tag">Express</span></div>
+                            <p class="web_note" data-swap="⚠️ Needs a server, run with npm run live on your PC">⚠️ 서버가 필요해서 내 PC에서 npm run live 로 실행해요</p>
+                            <div class="project_links">
+                                <a class="btn btn-sm btn-outline-light" href="https://github.com/Krul0127/git_project_20240643/tree/HEAD/mobile/12th/gbus" target="_blank" rel="noopener noreferrer" data-swap="Code">코드</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6 col-12">
+                    <div class="project_card">
+                        <div class="project_thumb" style="background: linear-gradient(135deg, #c0392b, #6d1f17);">🎬</div>
+                        <div class="project_body">
+                            <div class="project_week"><span data-swap="Movies">영화정보</span> · mobile/11th/11th-2</div>
+                            <h3 data-swap="MovieTime - Movie Booking">무비타임 - 영화 예매</h3>
+                            <p data-swap="Movie info from TMDB with showtimes and seat booking.">TMDB 영화 정보로 상영작을 보고, 상영시간표와 좌석을 골라 예매해요.</p>
+                            <div class="skill_tags"><span class="skill_tag">JavaScript</span><span class="skill_tag">TMDB API</span></div>
+                            <p class="web_note" data-swap="ℹ️ Online it runs with sample movie data">ℹ️ 온라인에서는 샘플 영화 데이터로 동작해요</p>
+                            <div class="project_links">
+                                <a class="btn btn-sm btn_main" href="https://krul0127.github.io/git_project_20240643/mobile/11th/11th-2/index.html" target="_blank" rel="noopener noreferrer" data-swap="Demo">결과 보기</a>
+                                <a class="btn btn-sm btn-outline-light" href="https://github.com/Krul0127/git_project_20240643/tree/HEAD/mobile/11th/11th-2" target="_blank" rel="noopener noreferrer" data-swap="Code">코드</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6 col-12">
+                    <div class="project_card">
+                        <div class="project_thumb" style="background: linear-gradient(135deg, #f2994a, #b8621b);">🌤️</div>
+                        <div class="project_body">
+                            <div class="project_week"><span data-swap="Weather">날씨정보</span> · mobile/11th</div>
+                            <h3 data-swap="Travel, Food &amp; Weather">여행 맛집 날씨</h3>
+                            <p data-swap="Weather (Open-Meteo) and nearby restaurants (OpenStreetMap) for a travel spot.">여행지의 날씨(Open-Meteo)와 주변 맛집(OpenStreetMap)을 함께 보여줘요.</p>
+                            <div class="skill_tags"><span class="skill_tag">JavaScript</span><span class="skill_tag">Open-Meteo</span><span class="skill_tag">OpenStreetMap</span></div>
+                            <p class="web_note" data-swap="✅ Works online right away">✅ 온라인에서 바로 실행돼요</p>
+                            <div class="project_links">
+                                <a class="btn btn-sm btn_main" href="https://krul0127.github.io/git_project_20240643/mobile/11th/index.html" target="_blank" rel="noopener noreferrer" data-swap="Demo">결과 보기</a>
+                                <a class="btn btn-sm btn-outline-light" href="https://github.com/Krul0127/git_project_20240643/tree/HEAD/mobile/11th" target="_blank" rel="noopener noreferrer" data-swap="Code">코드</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <section class="section" id="projects">
             <p class="section_title"><span data-swap="💼 Projects">💼 프로젝트</span> <span style="color:var(--g-555555); letter-spacing:0;">· GitHub에 올리면 자동으로 추가돼요</span></p>
             <!-- GitHub 저장소의 mobile/*, android/* 폴더를 읽어서 자동으로 카드 생성 (아래 loadProjects) -->

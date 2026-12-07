@@ -13,6 +13,7 @@ window.addEventListener('DOMContentLoaded', function () {
     const items = [
         { text: '👤 자기소개', swap: '👤 About Me', href: 'profile.html' },
         { text: '💼 프로젝트', swap: '💼 Projects', href: 'exam01.html#projects' },
+        { text: '🌐 웹페이지', swap: '🌐 Web Pages', href: 'exam01.html#webpages' },
         { text: '📋 게시판', swap: '📋 Board', href: 'board.html' },
         { text: '🖼️ 갤러리', swap: '🖼️ Gallery', href: 'gallery.html' },
         { text: '🍜 맛집 리뷰', swap: '🍜 Reviews', href: 'csm_review.html' },
