@@ -80,15 +80,37 @@ function itemsOf(data) {
     return Array.isArray(it) ? it : [it];
 }
 
+// API 가 가끔 한 번씩 빈 목록이나 오류를 돌려줘서, 원하는 결과가 나올 때까지 몇 번 다시 시도
+async function retry(task, isOk, times = 3) {
+    let lastError = null;
+    for (let i = 0; i < times; i++) {
+        try {
+            const result = await task();
+            if (isOk(result)) return result;
+        } catch (e) {
+            lastError = e;
+        }
+        await new Promise(r => setTimeout(r, 600 * (i + 1)));   // 조금 기다렸다가 다시
+    }
+    if (lastError) throw lastError;
+    return null;
+}
+
 async function loadRegion() {
-    // 1) 시도 목록에서 "경기" 찾기
-    const sido = itemsOf(await callTourApi('ldongCode2', { numOfRows: 100, pageNo: 1 }));
-    const gg = sido.find(r => r.name === '경기도');
-    if (!gg) throw new Error('법정동 시도 목록에서 경기도를 찾지 못했습니다.');
+    // 1) 시도 목록에서 "경기도" 찾기
+    const sido = await retry(
+        async () => itemsOf(await callTourApi('ldongCode2', { numOfRows: 100, pageNo: 1 })),
+        list => list.some(r => r.name === '경기도')
+    );
+    const gg = sido && sido.find(r => r.name === '경기도');
+    if (!gg) throw new Error('관광정보 서버가 잠시 응답하지 않아요. 잠시 후 새로고침해 주세요.');
     regionCode = gg.code;
 
     // 2) 경기도 시군 목록으로 선택 상자 채우기
-    const sigungu = itemsOf(await callTourApi('ldongCode2', { numOfRows: 100, pageNo: 1, lDongRegnCd: regionCode }));
+    const sigungu = await retry(
+        async () => itemsOf(await callTourApi('ldongCode2', { numOfRows: 100, pageNo: 1, lDongRegnCd: regionCode })),
+        list => list.length > 0
+    ) || [];
     sigungu
         .map(r => ({ code: String(r.code || ''), name: String(r.name || '') }))   // 법정동 항목: code, name
         .filter(s => s.code && s.name)
@@ -114,7 +136,7 @@ function spotParams(extra) {
 async function loadAllOf(signguCode) {
     const all = [];
     for (let p = 1; ; p++) {
-        const data = await callTourApi('areaBasedList2', spotParams({ lDongSignguCd: signguCode, numOfRows: 100, pageNo: p }));
+        const data = await retry(() => callTourApi('areaBasedList2', spotParams({ lDongSignguCd: signguCode, numOfRows: 100, pageNo: p })), d => findKey(d, 'totalCount') !== undefined);
         const got = itemsOf(data);
         all.push(...got);
         const count = Number(findKey(data, 'totalCount')) || 0;
@@ -143,7 +165,7 @@ async function loadSpots() {
             total = items.length;
             localMode = true;
         } else {
-            const data = await callTourApi('areaBasedList2', spotParams({ numOfRows: PAGE_SIZE, pageNo: page }));
+            const data = await retry(() => callTourApi('areaBasedList2', spotParams({ numOfRows: PAGE_SIZE, pageNo: page })), d => findKey(d, 'totalCount') !== undefined);
             items = itemsOf(data);
             const count = Number(findKey(data, 'totalCount'));
             total = Number.isFinite(count) ? count : null;
@@ -422,6 +444,31 @@ function addLink(box, text, href, sub) {
     a.textContent = text;
     if (sub) a.className = 'sub';
     box.appendChild(a);
+    return a;
+}
+
+// ----- 카카오맵 길찾기 주소 (카카오맵 URL: API 키 필요 없음) -----
+//   도착지만:      https://map.kakao.com/link/to/이름,위도,경도
+//   대중교통 경로: https://map.kakao.com/link/by/traffic/출발이름,위도,경도/도착이름,위도,경도
+function kakaoPlace(name, lat, lng) {
+    return encodeURIComponent(String(name || '').replace(/,/g, ' ')) + ',' + lat + ',' + lng;
+}
+function kakaoRouteUrl(name, lat, lng, from) {
+    if (from) return 'https://map.kakao.com/link/by/traffic/' + kakaoPlace('내 위치', from.lat, from.lng) + '/' + kakaoPlace(name, lat, lng);
+    return 'https://map.kakao.com/link/to/' + kakaoPlace(name, lat, lng);
+}
+
+// 누르면 내 위치를 구해서 대중교통(버스) 경로로 열기. 위치를 못 구하면 도착지만 넣은 길찾기로 열기
+function openKakaoBusRoute(e, it) {
+    if (!navigator.geolocation) return;   // 위치 기능이 없으면 기본 링크(도착지만)로 열림
+    e.preventDefault();
+    const win = window.open('about:blank', '_blank');   // 팝업 차단을 피하려고 먼저 창을 엶
+    const go = url => { if (win) win.location.href = url; else location.href = url; };
+    navigator.geolocation.getCurrentPosition(
+        pos => go(kakaoRouteUrl(it.title, it.mapy, it.mapx, { lat: pos.coords.latitude.toFixed(6), lng: pos.coords.longitude.toFixed(6) })),
+        () => go(kakaoRouteUrl(it.title, it.mapy, it.mapx)),
+        { timeout: 8000, maximumAge: 300000 }
+    );
 }
 
 async function openDetail(it) {
@@ -442,8 +489,9 @@ async function openDetail(it) {
     const links = document.getElementById('modalLinks');
     links.innerHTML = '';
     if (it.mapy && it.mapx) {
-        // 구글 지도 길찾기: 출발지는 지금 내 위치, 이동수단은 대중교통(transit) → 버스 경로가 나옴
-        addLink(links, '🚌 버스 경로 보기', 'https://www.google.com/maps/dir/?api=1&destination=' + it.mapy + ',' + it.mapx + '&travelmode=transit');
+        // 카카오맵 대중교통 길찾기: 출발지 = 지금 내 위치, 도착지 = 관광지 → 버스 노선·경로가 나옴
+        const bus = addLink(links, '🚌 카카오맵 버스 경로', kakaoRouteUrl(it.title, it.mapy, it.mapx));
+        bus.addEventListener('click', e => openKakaoBusRoute(e, it));
     }
 
     modal.hidden = false;
