@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>경기 여행 - 경기도 관광지 둘러보기</title>
+    <meta name="description" content="경기도 시군별 관광지를 사진과 함께 둘러보세요.">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+    <!-- 상단 메뉴 -->
+    <nav class="topnav" id="topnav">
+        <a class="logo" href="#top">경기<span>여행</span></a>
+        <div class="topnav_links">
+            <a href="#today">오늘의 여행지</a>
+            <a href="#regions">지역별</a>
+            <a href="#spots">전체 관광지</a>
+        </div>
+    </nav>
+
+    <!-- 첫 화면 (배경 사진은 API 에서 받은 관광지 사진 중 하나) -->
+    <header class="hero" id="top">
+        <div class="hero_bg" id="heroBg"></div>
+        <div class="hero_inner">
+            <p class="hero_eyebrow">GYEONGGI TRAVEL</p>
+            <h1 class="hero_title">가까이 있어 더 자주 떠나는<br><b>경기도 여행</b></h1>
+            <p class="hero_sub">가고 싶은 시군이나 장소를 검색해 보세요</p>
+
+            <form class="hero_search" id="heroSearch">
+                <input id="heroInput" type="search" placeholder="예: 가평군, 수원, 양평군 두물머리" aria-label="관광지 검색">
+                <button type="submit">검색</button>
+            </form>
+
+            <ul class="hero_stats">
+                <li><b id="statSpots">-</b><span>관광지</span></li>
+                <li><b id="statRegions">-</b><span>시군</span></li>
+            </ul>
+        </div>
+        <p class="hero_credit" id="heroCredit"></p>
+        <a class="hero_scroll" href="#today" aria-label="아래로">↓</a>
+    </header>
+
+    <main>
+        <!-- 오늘의 여행지: 사진이 있는 관광지 중 무작위 3곳 -->
+        <section class="section" id="today">
+            <div class="section_head">
+                <p class="section_eyebrow">TODAY'S PICK</p>
+                <h2>오늘의 여행지</h2>
+                <p class="section_desc">들어올 때마다 새로운 곳을 골라 드려요</p>
+            </div>
+            <div class="featured" id="featured"></div>
+        </section>
+
+        <!-- 지역별 바로가기 -->
+        <section class="section section_tint" id="regions">
+            <div class="section_head">
+                <p class="section_eyebrow">BY REGION</p>
+                <h2>어디로 떠나 볼까요?</h2>
+                <p class="section_desc">시군을 누르면 그 지역 관광지만 모아 보여 드려요</p>
+            </div>
+            <div class="chips" id="regionChips"></div>
+        </section>
+
+        <!-- 전체 관광지 -->
+        <section class="section" id="spots">
+            <div class="section_head">
+                <p class="section_eyebrow">EXPLORE</p>
+                <h2>경기도 관광지</h2>
+            </div>
+
+            <div class="toolbar">
+                <select id="sigunguSelect" aria-label="시군 선택">
+                    <option value="">경기도 전체</option>
+                </select>
+                <input id="searchInput" type="search" placeholder="시군·이름·주소 검색 (예: 가평군)">
+            </div>
+
+            <p id="status" class="status">불러오는 중...</p>
+
+            <ul id="spotList" class="spot_list"></ul>
+
+            <div class="pager">
+                <button id="prevBtn" type="button">‹ 이전</button>
+                <span id="pageInfo"></span>
+                <button id="nextBtn" type="button">다음 ›</button>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p class="footer_logo">경기<span>여행</span></p>
+        <p>관광지 정보·사진 제공: 한국관광공사 (공공데이터포털 · 국문 관광정보 서비스_GW)</p>
+        <p>수업 실습용으로 만든 페이지입니다.</p>
+    </footer>
+
+    <!-- 관광지 상세 팝업 -->
+    <div class="modal" id="modal" hidden>
+        <div class="modal_box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+            <button class="modal_close" id="modalClose" type="button" aria-label="닫기">×</button>
+            <div class="modal_img" id="modalImg"></div>
+            <div class="modal_body">
+                <p class="modal_region" id="modalRegion"></p>
+                <h3 id="modalTitle"></h3>
+                <p class="modal_addr" id="modalAddr"></p>
+                <p class="modal_overview" id="modalOverview"></p>
+                <div class="modal_links" id="modalLinks"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/env.js"></script>   <!-- node make-env.js 로 .env 에서 만든 파일 -->
+    <script src="../js/main.js"></script>
+</body>
+
+</html>
