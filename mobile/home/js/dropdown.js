@@ -75,7 +75,7 @@ window.addEventListener('DOMContentLoaded', function () {
         }
         // 항목에 마우스를 올리면 배경색 + 글자색 바뀜
         a.addEventListener('mouseover', function () {
-            a.style.backgroundColor = '#2b2116';
+            a.style.backgroundColor = 'var(--g-2b2116)';
             a.style.color = '#e67e22';
         });
         a.addEventListener('mouseout', function () {

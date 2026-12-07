@@ -98,10 +98,10 @@ function addLangButton() {
     const style = document.createElement('style');
     style.textContent =
         '.lang_btn{height:32px;min-width:40px;padding:0 10px;margin-right:8px;background:transparent;' +
-        'border:1px solid #444;border-radius:6px;color:#ccc;font-size:0.8rem;font-weight:bold;cursor:pointer;' +
+        'border:1px solid var(--g-444444);border-radius:6px;color:var(--g-cccccc);font-size:0.8rem;font-weight:bold;cursor:pointer;' +
         'transition:border-color .2s,color .2s;}' +
         '.lang_btn:hover{border-color:#e67e22;color:#e67e22;}' +
-        '.lang_btn.floating{position:fixed;top:14px;right:14px;margin:0;z-index:1000;background:#1a1a1a;}';
+        '.lang_btn.floating{position:fixed;top:14px;right:14px;margin:0;z-index:1000;background:var(--g-1a1a1a);}';
     document.head.appendChild(style);
 
     const btn = document.createElement('button');

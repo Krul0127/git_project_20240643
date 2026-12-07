@@ -16,19 +16,19 @@
     <link rel="stylesheet" href="css/navigation.css">
     <link rel="stylesheet" href="css/dropdown.css">
     <style>
-        body { background-color: #111; color: #eee; min-height: 100vh; }
+        body { background-color: var(--g-111111); color: var(--g-eeeeee); min-height: 100vh; }
 
-        .header { background-color: #1a1a1a; box-shadow: 0 0 6px #000; }
-        .header_title { color: #fff; }
-        .header_hambuger, .header_search { color: #fff; }
-        .header_text_input { background-color: #2a2a2a; border-color: #444; color: #eee; }
-        .header_text_input::placeholder { color: #888; }
+        .header { background-color: var(--g-1a1a1a); box-shadow: 0 0 6px var(--shadow); }
+        .header_title { color: var(--g-ffffff); }
+        .header_hambuger, .header_search { color: var(--g-ffffff); }
+        .header_text_input { background-color: var(--g-2a2a2a); border-color: var(--g-444444); color: var(--g-eeeeee); }
+        .header_text_input::placeholder { color: var(--g-888888); }
         .header_input_button { background-color: #e67e22; border-color: #e67e22; color: #fff; font-weight: bold; cursor: pointer; }
         .header_input_button:hover { background-color: #cf6d17; }
 
-        .nav_wrapper { background-color: #1a1a1a; border-right: 1px solid #2a2a2a; }
-        .nav_wrapper li:hover { background-color: #252525; }
-        .nav_icon, .nav_menu { color: #ccc; }
+        .nav_wrapper { background-color: var(--g-1a1a1a); border-right: 1px solid var(--g-2a2a2a); }
+        .nav_wrapper li:hover { background-color: var(--g-252525); }
+        .nav_icon, .nav_menu { color: var(--g-cccccc); }
         .nav_menu:hover { color: #e67e22; }
         .nav_menu.active { color: #e67e22; font-weight: bold; }
 
@@ -43,7 +43,7 @@
         .carousel_section h1 {
             font-size: 1.6rem;
             font-weight: bold;
-            color: #fff;
+            color: var(--g-ffffff);
             margin-bottom: 24px;
             text-align: center;
         }
@@ -67,16 +67,16 @@
             margin-top: 12px;
         }
         .rev_like_btn {
-            background: none; border: 1px solid #333; border-radius: 20px;
-            color: #aaa; font-size: 0.85rem; padding: 5px 16px; cursor: pointer; transition: all 0.2s;
+            background: none; border: 1px solid var(--g-333333); border-radius: 20px;
+            color: var(--g-aaaaaa); font-size: 0.85rem; padding: 5px 16px; cursor: pointer; transition: all 0.2s;
         }
         .rev_like_btn:hover { border-color: #e74c3c; color: #e74c3c; }
-        .rev_like_btn.liked { border-color: #e74c3c; color: #e74c3c; background: #2a1a1a; }
+        .rev_like_btn.liked { border-color: #e74c3c; color: #e74c3c; background: var(--g-2a1a1a); }
 
         /* 댓글 패널 */
         .review_comment_wrap {
-            background: #1a1a1a;
-            border: 1px solid #2a2a2a;
+            background: var(--g-1a1a1a);
+            border: 1px solid var(--g-2a2a2a);
             border-radius: 10px;
             padding: 16px;
             display: flex;
@@ -86,10 +86,10 @@
         .rev_cmt_title {
             font-size: 0.95rem;
             font-weight: bold;
-            color: #fff;
+            color: var(--g-ffffff);
             margin-bottom: 12px;
             padding-bottom: 10px;
-            border-bottom: 1px solid #2a2a2a;
+            border-bottom: 1px solid var(--g-2a2a2a);
         }
         .rev_cmt_list {
             flex: 1;
@@ -99,25 +99,25 @@
         .rev_cmt_input_area { flex-shrink: 0; }
         .rev_cmt_item {
             padding: 8px 0;
-            border-bottom: 1px solid #222;
+            border-bottom: 1px solid var(--g-222222);
             font-size: 0.82rem;
         }
         .rev_cmt_item:last-child { border-bottom: none; }
         .rev_cmt_author { color: #e67e22; font-weight: bold; margin-right: 6px; }
-        .rev_cmt_text { color: #ccc; }
-        .rev_cmt_time { color: #555; font-size: 0.72rem; display: block; margin-top: 2px; }
-        .rev_cmt_empty { color: #555; font-size: 0.82rem; text-align: center; padding: 20px 0; }
+        .rev_cmt_text { color: var(--g-cccccc); }
+        .rev_cmt_time { color: var(--g-555555); font-size: 0.72rem; display: block; margin-top: 2px; }
+        .rev_cmt_empty { color: var(--g-555555); font-size: 0.82rem; text-align: center; padding: 20px 0; }
         .rev_cmt_input_wrap { display: flex; gap: 6px; }
         .rev_cmt_input {
-            flex: 1; height: 36px; background: #2a2a2a; border: 1px solid #333;
-            border-radius: 6px; color: #eee; padding: 0 10px; font-size: 0.82rem;
+            flex: 1; height: 36px; background: var(--g-2a2a2a); border: 1px solid var(--g-333333);
+            border-radius: 6px; color: var(--g-eeeeee); padding: 0 10px; font-size: 0.82rem;
         }
         .rev_cmt_input:focus { outline: none; border-color: #e67e22; }
         .rev_cmt_submit {
             height: 36px; padding: 0 12px; background: #e67e22; border: none;
             border-radius: 6px; color: #fff; font-size: 0.8rem; cursor: pointer; white-space: nowrap; flex-shrink: 0;
         }
-        .rev_no_login { color: #555; font-size: 0.8rem; text-align: center; padding: 8px 0; }
+        .rev_no_login { color: var(--g-555555); font-size: 0.8rem; text-align: center; padding: 8px 0; }
 
         @media screen and (max-width: 800px) {
             .review_layout { grid-template-columns: 1fr; }
@@ -146,8 +146,10 @@
             transition: background-color 0.2s;
         }
         .header_login_btn:hover { background-color: #cf6d17; }
-        .header_login_btn.logged { background-color: #2a2a2a; border: 1px solid #444; color: #aaa; }
+        .header_login_btn.logged { background-color: var(--g-2a2a2a); border: 1px solid var(--g-444444); color: var(--g-aaaaaa); }
     </style>
+    <link rel="stylesheet" href="css/theme.css">
+    <script src="js/theme.js"></script>
 </head>
 
 <body>

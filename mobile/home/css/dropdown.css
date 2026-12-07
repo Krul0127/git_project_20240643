@@ -10,9 +10,9 @@
     align-self: center;
     padding: 0 12px 0 10px;
     background-image: none;
-    border: 1px solid #444;
+    border: 1px solid var(--g-444444);
     border-radius: 18px;
-    color: #ddd;
+    color: var(--g-dddddd);
     font-size: 0.85rem;
     white-space: nowrap;
     cursor: pointer;
@@ -22,7 +22,7 @@
 .header_profile.open {
     border-color: #e67e22;
     color: #e67e22;
-    background-color: #1f1a15;
+    background-color: var(--g-1f1a15);
 }
 .profile_icon { width: 18px; height: 18px; fill: currentColor; flex-shrink: 0; }
 .profile_label { max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
@@ -46,8 +46,8 @@
     right: 0;
     width: 220px;
     padding: 6px;
-    background-color: #1c1c1c;
-    border: 1px solid #2e2e2e;
+    background-color: var(--g-1c1c1c);
+    border: 1px solid var(--g-2e2e2e);
     border-radius: 10px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
     cursor: default;
@@ -77,20 +77,20 @@
 .dropdown_head {
     padding: 10px 12px;
     margin-bottom: 4px;
-    border-bottom: 1px solid #2a2a2a;
-    color: #888;
+    border-bottom: 1px solid var(--g-2a2a2a);
+    color: var(--g-888888);
     font-size: 0.78rem;
     line-height: 1.5;
 }
-.dropdown_head b { display: block; color: #fff; font-size: 0.95rem; }
+.dropdown_head b { display: block; color: var(--g-ffffff); font-size: 0.95rem; }
 
 .dropdown_item {
     display: block;
     padding: 9px 12px;
     border-radius: 6px;
-    color: #ccc;
+    color: var(--g-cccccc);
     font-size: 0.88rem;
     text-decoration: none;
     white-space: nowrap;
 }
-.dropdown_divider { height: 1px; margin: 4px 0; background-color: #2a2a2a; }
+.dropdown_divider { height: 1px; margin: 4px 0; background-color: var(--g-2a2a2a); }

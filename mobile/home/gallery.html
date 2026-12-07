@@ -16,21 +16,21 @@
     <link rel="stylesheet" href="css/navigation.css">
     <link rel="stylesheet" href="css/dropdown.css">
     <style>
-        body { background-color: #111; color: #eee; min-height: 100vh; }
+        body { background-color: var(--g-111111); color: var(--g-eeeeee); min-height: 100vh; }
 
-        .header { background-color: #1a1a1a; box-shadow: 0 0 6px #000; }
-        .header_title { color: #fff; cursor: pointer; }
-        .header_hambuger, .header_search { color: #fff; }
-        .header_text_input { background-color: #2a2a2a; border-color: #444; color: #eee; }
-        .header_text_input::placeholder { color: #888; }
+        .header { background-color: var(--g-1a1a1a); box-shadow: 0 0 6px var(--shadow); }
+        .header_title { color: var(--g-ffffff); cursor: pointer; }
+        .header_hambuger, .header_search { color: var(--g-ffffff); }
+        .header_text_input { background-color: var(--g-2a2a2a); border-color: var(--g-444444); color: var(--g-eeeeee); }
+        .header_text_input::placeholder { color: var(--g-888888); }
         .header_input_button { background-color: #e67e22; border-color: #e67e22; color: #fff; font-weight: bold; cursor: pointer; }
         .header_input_button:hover { background-color: #cf6d17; }
         .header_login_btn { height: 32px; padding: 0 14px; margin-right: 8px; background-color: #e67e22; border: none; border-radius: 6px; color: #fff; font-size: 0.82rem; font-weight: bold; cursor: pointer; }
-        .header_login_btn.logged { background-color: #2a2a2a; border: 1px solid #444; color: #aaa; }
+        .header_login_btn.logged { background-color: var(--g-2a2a2a); border: 1px solid var(--g-444444); color: var(--g-aaaaaa); }
 
-        .nav_wrapper { background-color: #1a1a1a; border-right: 1px solid #2a2a2a; }
-        .nav_wrapper li:hover { background-color: #252525; }
-        .nav_icon, .nav_menu { color: #ccc; }
+        .nav_wrapper { background-color: var(--g-1a1a1a); border-right: 1px solid var(--g-2a2a2a); }
+        .nav_wrapper li:hover { background-color: var(--g-252525); }
+        .nav_icon, .nav_menu { color: var(--g-cccccc); }
         .nav_menu:hover { color: #e67e22; }
         .nav_menu.active { color: #e67e22; font-weight: bold; }
         nav { transition: transform 0.3s ease; }
@@ -39,7 +39,7 @@
         /* 갤러리 본문 */
         .gallery_section { margin: 60px 0 40px 200px; padding: 32px 24px; }
         .gallery_top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
-        .gallery_top h1 { font-size: 1.4rem; font-weight: bold; color: #fff; }
+        .gallery_top h1 { font-size: 1.4rem; font-weight: bold; color: var(--g-ffffff); }
 
         /* 업로드 버튼 */
         .upload_btn {
@@ -48,55 +48,55 @@
             color: #fff; font-size: 0.85rem; font-weight: bold; cursor: pointer;
         }
         .upload_btn:hover { background-color: #cf6d17; }
-        .upload_btn:disabled { background-color: #333; color: #666; cursor: not-allowed; }
+        .upload_btn:disabled { background-color: var(--g-333333); color: var(--g-666666); cursor: not-allowed; }
 
         /* 필터 탭 */
         .filter_tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
-        .filter_btn { padding: 6px 18px; border: 1px solid #333; border-radius: 20px; background: transparent; color: #aaa; font-size: 0.85rem; cursor: pointer; transition: all 0.2s; }
+        .filter_btn { padding: 6px 18px; border: 1px solid var(--g-333333); border-radius: 20px; background: transparent; color: var(--g-aaaaaa); font-size: 0.85rem; cursor: pointer; transition: all 0.2s; }
         .filter_btn:hover { border-color: #e67e22; color: #e67e22; }
         .filter_btn.active { background-color: #e67e22; border-color: #e67e22; color: #fff; }
 
         /* 그리드 */
         .gallery_grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
-        .gallery_item { background-color: #1c1c1c; border: 1px solid #2a2a2a; border-radius: 10px; overflow: hidden; transition: transform 0.2s; }
+        .gallery_item { background-color: var(--g-1c1c1c); border: 1px solid var(--g-2a2a2a); border-radius: 10px; overflow: hidden; transition: transform 0.2s; }
         .gallery_item:hover { transform: translateY(-3px); }
         .gallery_item.hidden { display: none; }
 
         .gallery_item img { width: 100%; height: 180px; object-fit: cover; display: block; cursor: pointer; }
 
         .gallery_info { padding: 10px 12px; }
-        .gallery_caption { font-size: 0.88rem; color: #ddd; margin-bottom: 4px; }
-        .gallery_author { font-size: 0.75rem; color: #666; margin-bottom: 8px; }
+        .gallery_caption { font-size: 0.88rem; color: var(--g-dddddd); margin-bottom: 4px; }
+        .gallery_author { font-size: 0.75rem; color: var(--g-666666); margin-bottom: 8px; }
 
         /* 좋아요/댓글 버튼 */
         .gallery_actions { display: flex; gap: 10px; align-items: center; }
         .like_btn {
-            background: none; border: 1px solid #333; border-radius: 20px;
-            color: #aaa; font-size: 0.8rem; padding: 4px 12px; cursor: pointer;
+            background: none; border: 1px solid var(--g-333333); border-radius: 20px;
+            color: var(--g-aaaaaa); font-size: 0.8rem; padding: 4px 12px; cursor: pointer;
             transition: all 0.2s; display: flex; align-items: center; gap: 4px;
         }
         .like_btn:hover { border-color: #e74c3c; color: #e74c3c; }
-        .like_btn.liked { border-color: #e74c3c; color: #e74c3c; background: #2a1a1a; }
+        .like_btn.liked { border-color: #e74c3c; color: #e74c3c; background: var(--g-2a1a1a); }
         .comment_toggle {
-            background: none; border: 1px solid #333; border-radius: 20px;
-            color: #aaa; font-size: 0.8rem; padding: 4px 12px; cursor: pointer;
+            background: none; border: 1px solid var(--g-333333); border-radius: 20px;
+            color: var(--g-aaaaaa); font-size: 0.8rem; padding: 4px 12px; cursor: pointer;
             transition: all 0.2s;
         }
         .comment_toggle:hover { border-color: #e67e22; color: #e67e22; }
 
         /* 댓글 영역 */
-        .comment_section { display: none; padding: 10px 12px; border-top: 1px solid #2a2a2a; background: #161616; }
+        .comment_section { display: none; padding: 10px 12px; border-top: 1px solid var(--g-2a2a2a); background: var(--g-161616); }
         .comment_section.open { display: block; }
         .comment_list { margin-bottom: 10px; max-height: 160px; overflow-y: auto; }
-        .comment_item { padding: 6px 0; border-bottom: 1px solid #222; font-size: 0.82rem; }
+        .comment_item { padding: 6px 0; border-bottom: 1px solid var(--g-222222); font-size: 0.82rem; }
         .comment_item:last-child { border-bottom: none; }
         .comment_item .c_author { color: #e67e22; font-weight: bold; margin-right: 6px; }
-        .comment_item .c_text { color: #ccc; }
-        .comment_item .c_time { color: #555; font-size: 0.72rem; margin-left: 6px; }
+        .comment_item .c_text { color: var(--g-cccccc); }
+        .comment_item .c_time { color: var(--g-555555); font-size: 0.72rem; margin-left: 6px; }
         .comment_input_wrap { display: flex; gap: 6px; }
         .comment_input {
-            flex: 1; height: 34px; background: #2a2a2a; border: 1px solid #333;
-            border-radius: 6px; color: #eee; padding: 0 10px; font-size: 0.82rem;
+            flex: 1; height: 34px; background: var(--g-2a2a2a); border: 1px solid var(--g-333333);
+            border-radius: 6px; color: var(--g-eeeeee); padding: 0 10px; font-size: 0.82rem;
         }
         .comment_input:focus { outline: none; border-color: #e67e22; }
         .comment_submit {
@@ -104,34 +104,34 @@
             border-radius: 6px; color: #fff; font-size: 0.8rem; cursor: pointer;
         }
         .comment_submit:hover { background: #cf6d17; }
-        .no_login_msg { font-size: 0.8rem; color: #555; text-align: center; padding: 6px 0; }
+        .no_login_msg { font-size: 0.8rem; color: var(--g-555555); text-align: center; padding: 6px 0; }
 
         /* 업로드 모달 */
         .upload_area {
-            border: 2px dashed #333; border-radius: 10px; padding: 32px;
+            border: 2px dashed var(--g-333333); border-radius: 10px; padding: 32px;
             text-align: center; cursor: pointer; transition: border-color 0.2s;
-            background: #161616;
+            background: var(--g-161616);
         }
         .upload_area:hover { border-color: #e67e22; }
-        .upload_area.dragover { border-color: #e67e22; background: #1e1a16; }
+        .upload_area.dragover { border-color: #e67e22; background: var(--g-1e1a16); }
         .upload_preview { width: 100%; max-height: 200px; object-fit: cover; border-radius: 8px; margin-top: 12px; display: none; }
         .modal_input {
-            width: 100%; height: 40px; background: #2a2a2a; border: 1px solid #333;
-            border-radius: 8px; color: #eee; padding: 0 12px; font-size: 0.9rem; margin-top: 12px;
+            width: 100%; height: 40px; background: var(--g-2a2a2a); border: 1px solid var(--g-333333);
+            border-radius: 8px; color: var(--g-eeeeee); padding: 0 12px; font-size: 0.9rem; margin-top: 12px;
         }
         .modal_input:focus { outline: none; border-color: #e67e22; }
         .modal_select {
-            width: 100%; height: 40px; background: #2a2a2a; border: 1px solid #333;
-            border-radius: 8px; color: #eee; padding: 0 12px; font-size: 0.9rem; margin-top: 12px;
+            width: 100%; height: 40px; background: var(--g-2a2a2a); border: 1px solid var(--g-333333);
+            border-radius: 8px; color: var(--g-eeeeee); padding: 0 12px; font-size: 0.9rem; margin-top: 12px;
         }
 
 
         .delete_btn {
-            background: none; border: 1px solid #333; border-radius: 20px;
-            color: #666; font-size: 0.8rem; padding: 4px 10px; cursor: pointer;
+            background: none; border: 1px solid var(--g-333333); border-radius: 20px;
+            color: var(--g-666666); font-size: 0.8rem; padding: 4px 10px; cursor: pointer;
             transition: all 0.2s; margin-left: auto;
         }
-        .delete_btn:hover { border-color: #e74c3c; color: #e74c3c; background: #2a1a1a; }
+        .delete_btn:hover { border-color: #e74c3c; color: #e74c3c; background: var(--g-2a1a1a); }
 
 
         .comment_item_top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
@@ -140,10 +140,10 @@
             background: none; border: none; font-size: 0.72rem; cursor: pointer; padding: 2px 6px;
             border-radius: 4px; transition: all 0.2s;
         }
-        .c_btn_edit { color: #888; }
-        .c_btn_edit:hover { color: #e67e22; background: #2a1a0a; }
-        .c_btn_delete { color: #888; }
-        .c_btn_delete:hover { color: #e74c3c; background: #2a1a1a; }
+        .c_btn_edit { color: var(--g-888888); }
+        .c_btn_edit:hover { color: #e67e22; background: var(--g-2a1a0a); }
+        .c_btn_delete { color: var(--g-888888); }
+        .c_btn_delete:hover { color: #e74c3c; background: var(--g-2a1a1a); }
         .comment_edit_wrap { display: flex; gap: 6px; margin-top: 4px; }
         /* 등록 버튼 안 짤리게 */
         .comment_input_wrap { display: flex; gap: 6px; align-items: center; }
@@ -157,11 +157,13 @@
         .lightbox { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 9999; align-items: center; justify-content: center; }
         .lightbox.open { display: flex; }
         .lightbox img { max-width: 90vw; max-height: 85vh; border-radius: 8px; object-fit: contain; }
-        .lightbox_close { position: absolute; top: 20px; right: 28px; font-size: 2rem; color: #fff; cursor: pointer; background: none; border: none; }
+        .lightbox_close { position: absolute; top: 20px; right: 28px; font-size: 2rem; color: var(--g-ffffff); cursor: pointer; background: none; border: none; }
 
         @media screen and (max-width: 800px) { .gallery_section { margin-left: 56px; } }
         @media screen and (max-width: 400px) { .gallery_section { margin-left: 0; } .gallery_grid { grid-template-columns: repeat(2, 1fr); } }
     </style>
+    <link rel="stylesheet" href="css/theme.css">
+    <script src="js/theme.js"></script>
 </head>
 
 <body>
@@ -239,9 +241,9 @@
     <!-- 업로드 모달 -->
     <div class="modal fade" id="uploadModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content" style="background:#1a1a1a; border:1px solid #333; color:#eee;">
-                <div class="modal-header" style="border-color:#333;">
-                    <h5 class="modal-title" style="color:#fff;">📷 사진 업로드</h5>
+            <div class="modal-content" style="background:var(--g-1a1a1a); border:1px solid var(--g-333333); color:var(--g-eeeeee);">
+                <div class="modal-header" style="border-color:var(--g-333333);">
+                    <h5 class="modal-title" style="color:var(--g-ffffff);">📷 사진 업로드</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
@@ -251,7 +253,7 @@
                         ondrop="handleDrop(event)">
                         <div id="uploadPrompt">
                             <p style="font-size:2rem;">📁</p>
-                            <p style="color:#666; font-size:0.9rem;">클릭하거나 사진을 드래그하세요</p>
+                            <p style="color:var(--g-666666); font-size:0.9rem;">클릭하거나 사진을 드래그하세요</p>
                         </div>
                         <img id="uploadPreview" class="upload_preview" alt="미리보기">
                     </div>
@@ -262,7 +264,7 @@
                         <option value="daily">📷 일상</option>
                     </select>
                 </div>
-                <div class="modal-footer" style="border-color:#333;">
+                <div class="modal-footer" style="border-color:var(--g-333333);">
                     <button class="btn btn-outline-light btn-sm" data-bs-dismiss="modal">취소</button>
                     <button class="btn btn-sm" style="background:#e67e22; color:#fff; border:none;" onclick="uploadPhoto()">업로드</button>
                 </div>
@@ -306,7 +308,7 @@
             const filtered = filter === 'all' ? photos : photos.filter(p => p.category === filter);
 
             if (filtered.length === 0) {
-                grid.innerHTML = '<p style="color:#555; text-align:center; padding:40px 0; grid-column:1/-1;">사진이 없어요. 첫 사진을 업로드해보세요! 📷</p>';
+                grid.innerHTML = '<p style="color:var(--g-555555); text-align:center; padding:40px 0; grid-column:1/-1;">사진이 없어요. 첫 사진을 업로드해보세요! 📷</p>';
                 return;
             }
 
@@ -356,7 +358,7 @@
 
         function renderComments(comments, photoId) {
             const user = getUser();
-            if (comments.length === 0) return '<p style="color:#555; font-size:0.78rem; text-align:center; padding:4px 0;">첫 댓글을 남겨보세요!</p>';
+            if (comments.length === 0) return '<p style="color:var(--g-555555); font-size:0.78rem; text-align:center; padding:4px 0;">첫 댓글을 남겨보세요!</p>';
             return comments.map((c, idx) => `
                 <div class="comment_item" id="comment_${photoId}_${idx}">
                     <div class="comment_item_top">
@@ -372,7 +374,7 @@
                     <div class="comment_edit_wrap" id="edit_wrap_${photoId}_${idx}" style="display:none;">
                         <input class="comment_input" id="edit_input_${photoId}_${idx}" value="${c.text}">
                         <button class="comment_submit" onclick="saveComment(${photoId}, ${idx})">저장</button>
-                        <button class="comment_submit" style="background:#444;" onclick="cancelEdit(${photoId}, ${idx})">취소</button>
+                        <button class="comment_submit" style="background:var(--g-444444);" onclick="cancelEdit(${photoId}, ${idx})">취소</button>
                     </div>
                 </div>`).join('');
         }

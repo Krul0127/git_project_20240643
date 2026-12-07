@@ -21,19 +21,19 @@
     <!-- 한국 주소 검색 (카카오 로컬 API, 등록한 도메인에서만 동작) -->
     <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=a7e4465cf6a6a9ae0947dc41df644459&libraries=services&autoload=false"></script>
     <style>
-        body { background-color: #111; color: #eee; min-height: 100vh; }
+        body { background-color: var(--g-111111); color: var(--g-eeeeee); min-height: 100vh; }
 
-        .header { background-color: #1a1a1a; box-shadow: 0 0 6px #000; }
-        .header_title { color: #fff; }
-        .header_hambuger, .header_search { color: #fff; }
-        .header_text_input { background-color: #2a2a2a; border-color: #444; color: #eee; }
-        .header_text_input::placeholder { color: #888; }
+        .header { background-color: var(--g-1a1a1a); box-shadow: 0 0 6px var(--shadow); }
+        .header_title { color: var(--g-ffffff); }
+        .header_hambuger, .header_search { color: var(--g-ffffff); }
+        .header_text_input { background-color: var(--g-2a2a2a); border-color: var(--g-444444); color: var(--g-eeeeee); }
+        .header_text_input::placeholder { color: var(--g-888888); }
         .header_input_button { background-color: #e67e22; border-color: #e67e22; color: #fff; font-weight: bold; cursor: pointer; }
         .header_input_button:hover { background-color: #cf6d17; }
 
-        .nav_wrapper { background-color: #1a1a1a; border-right: 1px solid #2a2a2a; }
-        .nav_wrapper li:hover { background-color: #252525; }
-        .nav_icon, .nav_menu { color: #ccc; }
+        .nav_wrapper { background-color: var(--g-1a1a1a); border-right: 1px solid var(--g-2a2a2a); }
+        .nav_wrapper li:hover { background-color: var(--g-252525); }
+        .nav_icon, .nav_menu { color: var(--g-cccccc); }
         .nav_menu:hover { color: #e67e22; }
         .nav_menu.active { color: #e67e22; font-weight: bold; }
 
@@ -45,11 +45,11 @@
         .profile_link:hover { color: #ff9a3c; text-decoration: underline; }
 
         /* 현재 위치 지도 */
-        #map { width: 100%; height: 240px; border-radius: 8px; border: 1px solid #333; }
-        #locationName { color: #ccc; font-size: 0.9rem; }
-        .map_search_input { background-color: #2a2a2a; border-color: #444; color: #eee; }
-        .map_search_input:focus { background-color: #2a2a2a; color: #eee; border-color: #e67e22; box-shadow: none; }
-        .map_search_input::placeholder { color: #888; }
+        #map { width: 100%; height: 240px; border-radius: 8px; border: 1px solid var(--g-333333); }
+        #locationName { color: var(--g-cccccc); font-size: 0.9rem; }
+        .map_search_input { background-color: var(--g-2a2a2a); border-color: var(--g-444444); color: var(--g-eeeeee); }
+        .map_search_input:focus { background-color: var(--g-2a2a2a); color: var(--g-eeeeee); border-color: #e67e22; box-shadow: none; }
+        .map_search_input::placeholder { color: var(--g-888888); }
         .map_btn { background-color: #e67e22; color: #fff; font-weight: bold; }
         .map_btn:hover { background-color: #cf6d17; color: #fff; }
 
@@ -71,8 +71,10 @@
             transition: background-color 0.2s;
         }
         .header_login_btn:hover { background-color: #cf6d17; }
-        .header_login_btn.logged { background-color: #2a2a2a; border: 1px solid #444; color: #aaa; }
+        .header_login_btn.logged { background-color: var(--g-2a2a2a); border: 1px solid var(--g-444444); color: var(--g-aaaaaa); }
     </style>
+    <link rel="stylesheet" href="css/theme.css">
+    <script src="js/theme.js"></script>
 </head>
 
 <body>
@@ -128,7 +130,7 @@
 
     <div class="modal fade" id="profileModal" tabindex="-1" data-bs-backdrop="static">
         <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content p-4" style="background-color: #1a1a1a; border: 1px solid #333;">
+            <div class="modal-content p-4" style="background-color: var(--g-1a1a1a); border: 1px solid var(--g-333333);">
 
                 <button type="button" class="btn-close btn-close-white ms-auto"
                     onclick="location.href='exam01.html'" aria-label="닫기"></button>
@@ -141,8 +143,8 @@
                     </div>
 
                     <div class="col-12 col-md d-flex flex-column gap-3 text-center text-md-start align-items-center align-items-md-start">
-                        <h2 class="fw-bold fs-3 mb-0" style="color: #fff;" data-swap="Cho Sungmin">조성민</h2>
-                        <ul class="list-unstyled mb-0 d-flex flex-column gap-2 fs-6" style="color: #ccc;">
+                        <h2 class="fw-bold fs-3 mb-0" style="color: var(--g-ffffff);" data-swap="Cho Sungmin">조성민</h2>
+                        <ul class="list-unstyled mb-0 d-flex flex-column gap-2 fs-6" style="color: var(--g-cccccc);">
                             <li>📅 생년월일: 2000. 01. 27</li>
                             <li>📍 거주지: <a class="profile_link" href="#map" onclick="searchPlace('경기도 수원시 수성로157번길 60'); return false;">경기도 수원시 장안구 수성로 157번길 60</a></li>
                             <li>🎓 학력: 장안대학교 재학</li>
@@ -150,7 +152,7 @@
                             <li>📞 전화: <a class="profile_link" href="tel:010-2214-0434">010-2214-0434</a></li>
                             <li>📷 인스타그램: <a class="profile_link" href="https://www.instagram.com/cho_sungmin_0127/" target="_blank" rel="noopener noreferrer">@cho_sungmin_0127</a></li>
                             <li>🐙 GitHub: <a class="profile_link" href="https://github.com/Krul0127" target="_blank" rel="noopener noreferrer">github.com/Krul0127</a></li>
-                            <li style="color:#999; line-height:1.7;">안녕하세요 컴퓨터 공학과 3학년 조성민입니다.<br>
+                            <li style="color:var(--g-999999); line-height:1.7;">안녕하세요 컴퓨터 공학과 3학년 조성민입니다.<br>
                                 보유 자격증: ITQ, 컴퓨터활용2급, 워드프로세서2급, 정보처리기능사, 통신선로기능사</li>
                         </ul>
                         <button class="btn btn-outline-light px-4" onclick="location.href='exam01.html'" data-swap="← Back">← 돌아가기</button>
@@ -160,7 +162,7 @@
 
                 <!-- 현재 위치 지도 -->
                 <div class="mt-4">
-                    <h3 class="fs-5 fw-bold mb-2" style="color:#fff;" data-swap="🗺️ Map">🗺️ 지도</h3>
+                    <h3 class="fs-5 fw-bold mb-2" style="color:var(--g-ffffff);" data-swap="🗺️ Map">🗺️ 지도</h3>
                     <form class="d-flex gap-2 mb-2" onsubmit="searchPlace(document.getElementById('mapSearch').value); return false;">
                         <input id="mapSearch" data-swap-placeholder="Address or place (e.g. Jangan University)" class="form-control form-control-sm map_search_input" placeholder="주소나 장소 이름 입력 (예: 장안대학교)">
                         <button class="btn btn-sm map_btn text-nowrap flex-shrink-0" type="submit" data-swap="Search">검색</button>
@@ -172,7 +174,7 @@
 
                 <!-- 좋아하는 노래 (스포티파이) -->
                 <div class="mt-4">
-                    <h3 class="fs-5 fw-bold mb-2" style="color:#fff;" data-swap="🎵 Favorite Song">🎵 좋아하는 노래</h3>
+                    <h3 class="fs-5 fw-bold mb-2" style="color:var(--g-ffffff);" data-swap="🎵 Favorite Song">🎵 좋아하는 노래</h3>
                     <iframe style="border-radius:12px" src="https://open.spotify.com/embed/track/0G0FQEoNawD8i0LCrDMAl4?utm_source=generator&theme=0"
                         width="100%" height="152" frameborder="0" allowfullscreen
                         allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>

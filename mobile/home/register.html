@@ -15,8 +15,8 @@
     <link rel="stylesheet" href="css/login.css">
     <style>
         body {
-            background-color: #111;
-            color: #eee;
+            background-color: var(--g-111111);
+            color: var(--g-eeeeee);
             min-height: 100vh;
             padding: 40px 16px;
             font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
@@ -35,13 +35,13 @@
         .reg_logo span {
             font-size: 1.6rem;
             font-weight: bold;
-            color: #fff;
+            color: var(--g-ffffff);
             cursor: pointer;
         }
         .reg_logo span b { color: #e67e22; }
         .reg_logo p {
             font-size: 0.85rem;
-            color: #666;
+            color: var(--g-666666);
             margin-top: 6px;
         }
 
@@ -63,9 +63,9 @@
             width: 32px;
             height: 32px;
             border-radius: 50%;
-            border: 2px solid #333;
-            background: #1a1a1a;
-            color: #555;
+            border: 2px solid var(--g-333333);
+            background: var(--g-1a1a1a);
+            color: var(--g-555555);
             font-size: 0.85rem;
             font-weight: bold;
             display: flex;
@@ -80,18 +80,18 @@
         }
         .step_circle.done {
             border-color: #e67e22;
-            background: #1a1a1a;
+            background: var(--g-1a1a1a);
             color: #e67e22;
         }
         .step_label {
             font-size: 0.72rem;
-            color: #555;
+            color: var(--g-555555);
         }
         .step_label.active { color: #e67e22; }
         .step_line {
             width: 60px;
             height: 2px;
-            background: #2a2a2a;
+            background: var(--g-2a2a2a);
             margin: 0 4px;
             margin-bottom: 20px;
             transition: background 0.3s;
@@ -100,8 +100,8 @@
 
         /* 카드 */
         .reg_card {
-            background-color: #1a1a1a;
-            border: 1px solid #2a2a2a;
+            background-color: var(--g-1a1a1a);
+            border: 1px solid var(--g-2a2a2a);
             border-radius: 14px;
             padding: 28px 28px;
             margin-bottom: 16px;
@@ -112,10 +112,10 @@
         .reg_card_title {
             font-size: 1rem;
             font-weight: bold;
-            color: #fff;
+            color: var(--g-ffffff);
             margin-bottom: 20px;
             padding-bottom: 12px;
-            border-bottom: 1px solid #2a2a2a;
+            border-bottom: 1px solid var(--g-2a2a2a);
             display: flex;
             align-items: center;
             gap: 8px;
@@ -124,7 +124,7 @@
         /* 오류/성공 메시지 */
         .login_error {
             display: none;
-            background-color: #2a1a1a;
+            background-color: var(--g-2a1a1a);
             border: 1px solid #c0392b;
             color: #e74c3c;
             border-radius: 8px;
@@ -136,7 +136,7 @@
         .login_error.show { display: block; }
         .login_success {
             display: none;
-            background-color: #1a2a1a;
+            background-color: var(--g-1a2a1a);
             border: 1px solid #27ae60;
             color: #2ecc71;
             border-radius: 8px;
@@ -157,9 +157,9 @@
             flex: 1;
             height: 46px;
             background: transparent;
-            border: 1px solid #444;
+            border: 1px solid var(--g-444444);
             border-radius: 8px;
-            color: #aaa;
+            color: var(--g-aaaaaa);
             font-size: 0.95rem;
             cursor: pointer;
             transition: all 0.2s;
@@ -187,7 +187,7 @@
         .reg_footer button {
             background: none;
             border: none;
-            color: #555;
+            color: var(--g-555555);
             font-size: 0.85rem;
             cursor: pointer;
         }
@@ -206,10 +206,10 @@
         .btn_id_check {
             height: 44px;
             padding: 0 14px;
-            background-color: #2a2a2a;
-            border: 1px solid #444;
+            background-color: var(--g-2a2a2a);
+            border: 1px solid var(--g-444444);
             border-radius: 8px;
-            color: #ccc;
+            color: var(--g-cccccc);
             font-size: 0.82rem;
             cursor: pointer;
             white-space: nowrap;
@@ -217,7 +217,7 @@
             flex-shrink: 0;
         }
         .btn_id_check:hover { border-color: #e67e22; color: #e67e22; }
-        .btn_id_check.confirmed { border-color: #27ae60; color: #2ecc71; background-color: #1a2a1a; }
+        .btn_id_check.confirmed { border-color: #27ae60; color: #2ecc71; background-color: var(--g-1a2a1a); }
         .id_check_msg {
             font-size: 0.8rem;
             margin-bottom: 12px;
@@ -227,7 +227,7 @@
         .id_check_msg.fail { color: #e74c3c; }
 
         /* 마우스 도움말 상자 */
-        .hint_box { background-color: #1a1a1a; border: 1px dashed #333; border-radius: 8px; padding: 10px 14px; font-size: 0.83rem; color: #777; margin-bottom: 16px; text-align: center; transition: all 0.2s; }
+        .hint_box { background-color: var(--g-1a1a1a); border: 1px dashed var(--g-333333); border-radius: 8px; padding: 10px 14px; font-size: 0.83rem; color: var(--g-777777); margin-bottom: 16px; text-align: center; transition: all 0.2s; }
         .step_circle { cursor: help; }
 
         /* 비밀번호 보기 버튼 */
@@ -235,6 +235,8 @@
         .pw_wrap .login_input { padding-right: 44px; }
         .pw_peek { position: absolute; right: 6px; top: 6px; width: 34px; height: 32px; background: none; border: none; font-size: 1rem; cursor: pointer; }
     </style>
+    <link rel="stylesheet" href="css/theme.css">
+    <script src="js/theme.js"></script>
 </head>
 
 <body>
@@ -349,7 +351,7 @@
                     <b>[필수]</b> 이용약관에 동의합니다.
                     <button type="button" style="background:none;border:none;color:#e67e22;font-size:0.78rem;cursor:pointer;text-decoration:underline;padding:0;margin-left:4px;"
                         data-bs-toggle="modal" data-bs-target="#termsModal">내용보기</button><br>
-                    <small style="color:#555;">서비스 이용에 관한 기본 약관입니다.</small>
+                    <small style="color:var(--g-555555);">서비스 이용에 관한 기본 약관입니다.</small>
                 </label>
             </div>
 
@@ -360,7 +362,7 @@
                     <b>[필수]</b> 개인정보 처리방침에 동의합니다.
                     <button type="button" style="background:none;border:none;color:#e67e22;font-size:0.78rem;cursor:pointer;text-decoration:underline;padding:0;margin-left:4px;"
                         data-bs-toggle="modal" data-bs-target="#privacyModal">내용보기</button><br>
-                    <small style="color:#555;">수집 정보는 서비스 제공 목적으로만 사용됩니다.</small>
+                    <small style="color:var(--g-555555);">수집 정보는 서비스 제공 목적으로만 사용됩니다.</small>
                 </label>
             </div>
         </div>
@@ -383,9 +385,9 @@
 <!-- 이용약관 모달 -->
 <div class="modal fade" id="termsModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-scrollable">
-        <div class="modal-content" style="background:#1a1a1a;color:#ccc;border:1px solid #333;">
-            <div class="modal-header" style="border-color:#333;">
-                <h5 class="modal-title" style="color:#fff;">이용약관</h5>
+        <div class="modal-content" style="background:var(--g-1a1a1a);color:var(--g-cccccc);border:1px solid var(--g-333333);">
+            <div class="modal-header" style="border-color:var(--g-333333);">
+                <h5 class="modal-title" style="color:var(--g-ffffff);">이용약관</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body" style="font-size:0.85rem;line-height:1.8;">
@@ -394,7 +396,7 @@
                 <p><b style="color:#e67e22;">제3조 (회원의 의무)</b><br>회원은 타인의 정보를 도용하거나 부정한 방법으로 서비스를 이용해서는 안 됩니다.</p>
                 <p><b style="color:#e67e22;">제4조 (서비스 변경 및 중단)</b><br>운영자는 서비스 내용을 변경하거나 중단할 수 있으며, 사전 공지합니다.</p>
             </div>
-            <div class="modal-footer" style="border-color:#333;">
+            <div class="modal-footer" style="border-color:var(--g-333333);">
                 <button class="btn btn-outline-light btn-sm" data-bs-dismiss="modal">닫기</button>
             </div>
         </div>
@@ -404,9 +406,9 @@
 <!-- 개인정보처리방침 모달 -->
 <div class="modal fade" id="privacyModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-scrollable">
-        <div class="modal-content" style="background:#1a1a1a;color:#ccc;border:1px solid #333;">
-            <div class="modal-header" style="border-color:#333;">
-                <h5 class="modal-title" style="color:#fff;">개인정보 처리방침</h5>
+        <div class="modal-content" style="background:var(--g-1a1a1a);color:var(--g-cccccc);border:1px solid var(--g-333333);">
+            <div class="modal-header" style="border-color:var(--g-333333);">
+                <h5 class="modal-title" style="color:var(--g-ffffff);">개인정보 처리방침</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body" style="font-size:0.85rem;line-height:1.8;">
@@ -415,7 +417,7 @@
                 <p><b style="color:#e67e22;">3. 보유 기간</b><br>회원 탈퇴 시까지 보유하며 탈퇴 후 즉시 파기합니다.</p>
                 <p><b style="color:#e67e22;">4. 제3자 제공</b><br>수집된 개인정보는 제3자에게 제공되지 않습니다.</p>
             </div>
-            <div class="modal-footer" style="border-color:#333;">
+            <div class="modal-footer" style="border-color:var(--g-333333);">
                 <button class="btn btn-outline-light btn-sm" data-bs-dismiss="modal">닫기</button>
             </div>
         </div>

@@ -1,0 +1,121 @@
+/* ===== 다크 / 라이트 테마 색 (모든 페이지 공통) =====
+   페이지 CSS의 회색 계열 색은 전부 var(--g-원래색) 으로 적혀 있음.
+   :root 는 지금까지의 다크 색 그대로, html.light 가 붙으면 아래 라이트 색으로 바뀜.
+   (예: var(--g-1a1a1a) → 다크 #1a1a1a / 라이트 #ffffff)
+   주황(#e67e22) 같은 강조색과 프로젝트 썸네일 그라디언트는 두 테마 모두 같음.
+   테마 전환 버튼과 저장은 js/theme.js */
+
+:root {
+    --g-111111: #111111;
+    --g-151515: #151515;
+    --g-161616: #161616;
+    --g-1a1a1a: #1a1a1a;
+    --g-1a2a1a: #1a2a1a;
+    --g-1c1c1c: #1c1c1c;
+    --g-1e1a16: #1e1a16;
+    --g-1e3d2a: #1e3d2a;
+    --g-1f1a15: #1f1a15;
+    --g-222222: #222222;
+    --g-232323: #232323;
+    --g-242424: #242424;
+    --g-252525: #252525;
+    --g-262626: #262626;
+    --g-2a1a0a: #2a1a0a;
+    --g-2a1a1a: #2a1a1a;
+    --g-2a2a2a: #2a2a2a;
+    --g-2b2116: #2b2116;
+    --g-2e2e2e: #2e2e2e;
+    --g-2f2720: #2f2720;
+    --g-333333: #333333;
+    --g-3a3a3a: #3a3a3a;
+    --g-3d2a1a: #3d2a1a;
+    --g-444444: #444444;
+    --g-555555: #555555;
+    --g-666666: #666666;
+    --g-777777: #777777;
+    --g-888888: #888888;
+    --g-898989: #898989;
+    --g-999999: #999999;
+    --g-aaaaaa: #aaaaaa;
+    --g-bbbbbb: #bbbbbb;
+    --g-cccccc: #cccccc;
+    --g-dddddd: #dddddd;
+    --g-eeeeee: #eeeeee;
+    --g-ffffff: #ffffff;
+    --shadow: #000;
+}
+html.light {
+    --g-111111: #f4f4f5;
+    --g-151515: #f0f0f0;
+    --g-161616: #efefef;
+    --g-1a1a1a: #ffffff;
+    --g-1a2a1a: #e9f7ee;
+    --g-1c1c1c: #fafafa;
+    --g-1e1a16: #faf4ee;
+    --g-1e3d2a: #d4efdf;
+    --g-1f1a15: #fbf3ea;
+    --g-222222: #f2f2f2;
+    --g-232323: #eeeeee;
+    --g-242424: #ededed;
+    --g-252525: #ececec;
+    --g-262626: #ebebeb;
+    --g-2a1a0a: #fdebd6;
+    --g-2a1a1a: #fdecea;
+    --g-2a2a2a: #e4e4e7;
+    --g-2b2116: #fdf0e3;
+    --g-2e2e2e: #dcdcdc;
+    --g-2f2720: #f3e6d8;
+    --g-333333: #d4d4d8;
+    --g-3a3a3a: #cbcbcb;
+    --g-3d2a1a: #f8dcc0;
+    --g-444444: #c2c2c6;
+    --g-555555: #8a8a8f;
+    --g-666666: #77777c;
+    --g-777777: #6a6a6f;
+    --g-888888: #5f5f64;
+    --g-898989: #5f5f64;
+    --g-999999: #55555a;
+    --g-aaaaaa: #4a4a4f;
+    --g-bbbbbb: #444448;
+    --g-cccccc: #3a3a3e;
+    --g-dddddd: #2a2a2e;
+    --g-eeeeee: #1f1f23;
+    --g-ffffff: #111114;
+    --shadow: rgba(0, 0, 0, 0.12);
+}
+
+/* 부트스트랩의 흰 테두리 버튼 → 라이트 모드에서는 회색 테두리 */
+html.light .btn-outline-light {
+    --bs-btn-color: #333;
+    --bs-btn-border-color: #c2c2c6;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #333;
+    --bs-btn-hover-border-color: #333;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #222;
+    --bs-btn-active-border-color: #222;
+}
+
+/* 테마 전환 버튼 (헤더의 EN 버튼 옆, 헤더 없는 페이지는 오른쪽 위에 고정) */
+.theme_btn {
+    height: 32px;
+    min-width: 40px;
+    padding: 0 8px;
+    margin-right: 8px;
+    background: transparent;
+    border: 1px solid var(--g-444444);
+    border-radius: 6px;
+    font-size: 0.95rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: border-color 0.2s;
+}
+.theme_btn:hover { border-color: #e67e22; }
+.theme_btn.floating {
+    position: fixed;
+    top: 14px;
+    right: 62px;
+    margin: 0;
+    z-index: 1000;
+    background: var(--g-1a1a1a);
+}

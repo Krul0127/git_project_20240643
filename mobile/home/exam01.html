@@ -17,19 +17,19 @@
     <link rel="stylesheet" href="css/dropdown.css">
     <style>
         html { scroll-behavior: smooth; scroll-padding-top: 70px; }
-        body { background-color: #111; color: #eee; min-height: 100vh; }
+        body { background-color: var(--g-111111); color: var(--g-eeeeee); min-height: 100vh; }
 
-        .header { background-color: #1a1a1a; box-shadow: 0 0 6px #000; }
-        .header_title { color: #fff; cursor: pointer; }
-        .header_hambuger, .header_search { color: #fff; }
-        .header_text_input { background-color: #2a2a2a; border-color: #444; color: #eee; }
-        .header_text_input::placeholder { color: #888; }
+        .header { background-color: var(--g-1a1a1a); box-shadow: 0 0 6px var(--shadow); }
+        .header_title { color: var(--g-ffffff); cursor: pointer; }
+        .header_hambuger, .header_search { color: var(--g-ffffff); }
+        .header_text_input { background-color: var(--g-2a2a2a); border-color: var(--g-444444); color: var(--g-eeeeee); }
+        .header_text_input::placeholder { color: var(--g-888888); }
         .header_input_button { background-color: #e67e22; border-color: #e67e22; color: #fff; font-weight: bold; cursor: pointer; }
         .header_input_button:hover { background-color: #cf6d17; }
 
-        .nav_wrapper { background-color: #1a1a1a; border-right: 1px solid #2a2a2a; }
-        .nav_wrapper li:hover { background-color: #252525; }
-        .nav_icon, .nav_menu { color: #ccc; }
+        .nav_wrapper { background-color: var(--g-1a1a1a); border-right: 1px solid var(--g-2a2a2a); }
+        .nav_wrapper li:hover { background-color: var(--g-252525); }
+        .nav_icon, .nav_menu { color: var(--g-cccccc); }
         .nav_menu:hover { color: #e67e22; }
         .nav_menu.active { color: #e67e22; font-weight: bold; }
         nav { transition: transform 0.3s ease; }
@@ -38,15 +38,15 @@
         /* 본문 공통: 헤더(60px) + 사이드 메뉴(200px) 여백 */
         .page { margin: 60px 0 0 200px; padding: 0 32px 48px; max-width: 1200px; }
         .section { padding-top: 36px; }
-        .section_title { font-size: 0.85rem; color: #888; letter-spacing: 0.1em; margin-bottom: 14px; }
+        .section_title { font-size: 0.85rem; color: var(--g-888888); letter-spacing: 0.1em; margin-bottom: 14px; }
 
         /* 첫 화면 소개 */
-        .hero { padding: 48px 0 36px; display: flex; align-items: center; gap: 32px; border-bottom: 1px solid #222; }
+        .hero { padding: 48px 0 36px; display: flex; align-items: center; gap: 32px; border-bottom: 1px solid var(--g-222222); }
         .hero_photo { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 3px solid #e67e22; flex-shrink: 0; }
         .hero_badge { display: inline-block; background-color: #e67e22; color: #fff; font-size: 0.75rem; padding: 2px 10px; border-radius: 20px; margin-bottom: 10px; }
-        .hero_text h2 { font-size: 1.8rem; font-weight: bold; color: #fff; margin-bottom: 8px; }
+        .hero_text h2 { font-size: 1.8rem; font-weight: bold; color: var(--g-ffffff); margin-bottom: 8px; }
         .hero_text h2 .accent { color: #e67e22; }
-        .hero_text p { font-size: 0.95rem; color: #aaa; line-height: 1.8; margin-bottom: 16px; }
+        .hero_text p { font-size: 0.95rem; color: var(--g-aaaaaa); line-height: 1.8; margin-bottom: 16px; }
         .hero_btns { display: flex; gap: 8px; flex-wrap: wrap; }
         .btn_main { background-color: #e67e22; color: #fff; font-weight: bold; border: none; }
         .btn_main:hover { background-color: #cf6d17; color: #fff; }
@@ -54,13 +54,13 @@
         .music_wrapper { max-width: 700px; }
 
         /* 기술 스택 */
-        .skill_card { background-color: #1c1c1c; border: 1px solid #2a2a2a; border-radius: 10px; padding: 16px; height: 100%; }
-        .skill_card h3 { font-size: 0.95rem; font-weight: bold; color: #fff; margin-bottom: 10px; }
+        .skill_card { background-color: var(--g-1c1c1c); border: 1px solid var(--g-2a2a2a); border-radius: 10px; padding: 16px; height: 100%; }
+        .skill_card h3 { font-size: 0.95rem; font-weight: bold; color: var(--g-ffffff); margin-bottom: 10px; }
         .skill_tags { display: flex; flex-wrap: wrap; gap: 6px; }
-        .skill_tag { background-color: #262626; border: 1px solid #3a3a3a; color: #ddd; font-size: 0.8rem; padding: 3px 10px; border-radius: 20px; }
+        .skill_tag { background-color: var(--g-262626); border: 1px solid var(--g-3a3a3a); color: var(--g-dddddd); font-size: 0.8rem; padding: 3px 10px; border-radius: 20px; }
 
         /* 프로젝트 카드 */
-        .project_card { background-color: #1c1c1c; border: 1px solid #2a2a2a; border-radius: 10px; overflow: hidden; height: 100%; display: flex; flex-direction: column; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .project_card { background-color: var(--g-1c1c1c); border: 1px solid var(--g-2a2a2a); border-radius: 10px; overflow: hidden; height: 100%; display: flex; flex-direction: column; transition: transform 0.2s ease, box-shadow 0.2s ease; }
         .project_card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.6); }
         .project_thumb { height: 110px; display: flex; align-items: center; justify-content: center; font-size: 2.8rem; }
         .thumb_web { background: linear-gradient(135deg, #e67e22, #8e3b12); }
@@ -70,43 +70,43 @@
         .thumb_kotlin { background: linear-gradient(135deg, #7f52ff, #c711e1); }
         .project_body { padding: 14px 16px; display: flex; flex-direction: column; flex: 1; }
         .project_week { color: #e67e22; font-size: 0.75rem; margin-bottom: 4px; }
-        .project_body h3 { font-size: 1rem; font-weight: bold; color: #fff; margin-bottom: 6px; }
-        .project_body p { font-size: 0.83rem; color: #999; line-height: 1.6; margin-bottom: 10px; flex: 1; }
+        .project_body h3 { font-size: 1rem; font-weight: bold; color: var(--g-ffffff); margin-bottom: 6px; }
+        .project_body p { font-size: 0.83rem; color: var(--g-999999); line-height: 1.6; margin-bottom: 10px; flex: 1; }
         .project_body .skill_tags { margin-bottom: 12px; }
         .project_body .skill_tag { font-size: 0.72rem; padding: 2px 8px; }
         .project_links { display: flex; gap: 6px; }
         .project_links a { font-size: 0.8rem; }
 
         .card_col.hidden { display: none; }
-        .no_result { display: none; text-align: center; padding: 32px 0; color: #666; }
+        .no_result { display: none; text-align: center; padding: 32px 0; color: var(--g-666666); }
         .no_result.show { display: block; }
 
         /* 최근 GitHub 활동 */
-        .commit_list { background-color: #1c1c1c; border: 1px solid #2a2a2a; border-radius: 10px; overflow: hidden; }
-        .commit_item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #242424; color: #ddd; text-decoration: none; transition: background-color 0.2s; }
+        .commit_list { background-color: var(--g-1c1c1c); border: 1px solid var(--g-2a2a2a); border-radius: 10px; overflow: hidden; }
+        .commit_item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--g-242424); color: var(--g-dddddd); text-decoration: none; transition: background-color 0.2s; }
         .commit_item:last-child { border-bottom: none; }
-        .commit_item:hover { background-color: #232323; color: #fff; }
+        .commit_item:hover { background-color: var(--g-232323); color: var(--g-ffffff); }
         .commit_dot { width: 10px; height: 10px; border-radius: 50%; background-color: #e67e22; flex-shrink: 0; }
         .commit_msg { flex: 1; min-width: 0; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .commit_tag { font-size: 0.7rem; padding: 1px 8px; border-radius: 20px; flex-shrink: 0; }
-        .tag_android { background-color: #1e3d2a; color: #6fdc8c; }
-        .tag_web { background-color: #3d2a1a; color: #f0a35e; }
-        .commit_date { color: #777; font-size: 0.78rem; flex-shrink: 0; }
-        .commit_status { color: #777; font-size: 0.85rem; padding: 16px; text-align: center; }
+        .tag_android { background-color: var(--g-1e3d2a); color: #6fdc8c; }
+        .tag_web { background-color: var(--g-3d2a1a); color: #f0a35e; }
+        .commit_date { color: var(--g-777777); font-size: 0.78rem; flex-shrink: 0; }
+        .commit_status { color: var(--g-777777); font-size: 0.85rem; padding: 16px; text-align: center; }
         .commit_more { display: inline-block; margin-top: 10px; font-size: 0.82rem; color: #e67e22; text-decoration: none; }
         .commit_more:hover { text-decoration: underline; color: #ff9a3c; }
 
         /* 자격증 */
-        .cert_item { background-color: #1c1c1c; border: 1px solid #2a2a2a; border-left: 4px solid #e67e22; border-radius: 8px; padding: 12px 16px; height: 100%; }
-        .cert_item strong { color: #fff; font-size: 0.95rem; display: block; }
-        .cert_item span { color: #888; font-size: 0.78rem; }
+        .cert_item { background-color: var(--g-1c1c1c); border: 1px solid var(--g-2a2a2a); border-left: 4px solid #e67e22; border-radius: 8px; padding: 12px 16px; height: 100%; }
+        .cert_item strong { color: var(--g-ffffff); font-size: 0.95rem; display: block; }
+        .cert_item span { color: var(--g-888888); font-size: 0.78rem; }
 
         /* 연락처 */
-        .contact_box { background-color: #1c1c1c; border: 1px solid #2a2a2a; border-radius: 12px; padding: 24px; text-align: center; }
-        .contact_box p { color: #aaa; margin-bottom: 14px; }
+        .contact_box { background-color: var(--g-1c1c1c); border: 1px solid var(--g-2a2a2a); border-radius: 12px; padding: 24px; text-align: center; }
+        .contact_box p { color: var(--g-aaaaaa); margin-bottom: 14px; }
         .contact_links { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
 
-        .footer { color: #555; font-size: 0.78rem; text-align: center; padding-top: 40px; }
+        .footer { color: var(--g-555555); font-size: 0.78rem; text-align: center; padding-top: 40px; }
 
         @media screen and (max-width: 800px) {
             .page { margin-left: 56px; padding: 0 20px 40px; }
@@ -132,8 +132,10 @@
             transition: background-color 0.2s;
         }
         .header_login_btn:hover { background-color: #cf6d17; }
-        .header_login_btn.logged { background-color: #2a2a2a; border: 1px solid #444; color: #aaa; }
+        .header_login_btn.logged { background-color: var(--g-2a2a2a); border: 1px solid var(--g-444444); color: var(--g-aaaaaa); }
     </style>
+    <link rel="stylesheet" href="css/theme.css">
+    <script src="js/theme.js"></script>
 </head>
 
 <body>
@@ -261,7 +263,7 @@
 
         <!-- 프로젝트 (data-name: 검색 키워드) -->
         <section class="section" id="projects">
-            <p class="section_title"><span data-swap="💼 Projects">💼 프로젝트</span> <span style="color:#555; letter-spacing:0;">· GitHub에 올리면 자동으로 추가돼요</span></p>
+            <p class="section_title"><span data-swap="💼 Projects">💼 프로젝트</span> <span style="color:var(--g-555555); letter-spacing:0;">· GitHub에 올리면 자동으로 추가돼요</span></p>
             <!-- GitHub 저장소의 mobile/*, android/* 폴더를 읽어서 자동으로 카드 생성 (아래 loadProjects) -->
             <div class="row g-3" id="cardGrid">
                 <p class="commit_status">GitHub에서 프로젝트를 불러오는 중...</p>

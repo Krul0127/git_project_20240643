@@ -68,14 +68,14 @@ function renderList() {
 
         // 마우스를 올리면: 줄 색 + 제목 색 바뀜, 미리보기 표시
         tr.addEventListener('mouseover', function () {
-            tr.style.backgroundColor = '#2b2116';
+            tr.style.backgroundColor = 'var(--g-2b2116)';
             titleCell.style.color = '#e67e22';
             preview.innerHTML = '<b></b><span></span>';
             preview.querySelector('b').textContent = '📄 ' + post.title;
             preview.querySelector('span').textContent = post.content.length > 80 ? post.content.slice(0, 80) + '…' : post.content;
             preview.style.borderColor = '#e67e22';
-            preview.style.backgroundColor = '#1f1a15';
-            preview.style.color = '#ddd';
+            preview.style.backgroundColor = 'var(--g-1f1a15)';
+            preview.style.color = 'var(--g-dddddd)';
         });
 
         // 마우스가 나가면: 색, 미리보기 원래대로

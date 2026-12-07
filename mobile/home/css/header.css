@@ -3,8 +3,8 @@ position: fixed;/*헤더가 위에 붙어서 움직이지 않게 고정*/
 top: 0;
 left: 0;
 width: 100%;
-background-color: #fff;
-box-shadow: 0 0 3px #000;
+background-color: var(--g-ffffff);
+box-shadow: 0 0 3px var(--shadow);
 z-index: 20;
 }
 .header_wrap{
@@ -40,7 +40,7 @@ z-index: 20;
     min-width: 0;
     height: 40px;
     padding: 0 6px;
-    border: 1px solid #898989;
+    border: 1px solid var(--g-898989);
     border-right: none;
     border-radius: 2px 0 0 2px;
 }
@@ -50,7 +50,7 @@ z-index: 20;
     white-space: nowrap;
     flex-shrink: 0;
     height: 40px;
-    border: 1px solid #898989;
+    border: 1px solid var(--g-898989);
     border-left: none;
     border-radius: 0 2px 2px 0;    
 }

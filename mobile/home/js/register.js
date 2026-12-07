@@ -150,7 +150,7 @@ window.addEventListener('DOMContentLoaded', function () {
     function hintOn(text) {
         hintBox.innerHTML = text;
         hintBox.style.borderColor = '#e67e22';
-        hintBox.style.backgroundColor = '#1f1a15';
+        hintBox.style.backgroundColor = 'var(--g-1f1a15)';
         hintBox.style.color = '#f0a35e';
     }
     function hintOff() {
@@ -165,7 +165,7 @@ window.addEventListener('DOMContentLoaded', function () {
         input.addEventListener('mouseover', function () {
             hintOn('💡 ' + input.getAttribute('data-hint'));
             input.style.borderColor = '#e67e22';
-            input.style.backgroundColor = '#2f2720';
+            input.style.backgroundColor = 'var(--g-2f2720)';
         });
         input.addEventListener('mouseout', function () {
             hintOff();
