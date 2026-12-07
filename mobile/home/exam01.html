@@ -350,6 +350,8 @@
         //   - 기술: HTML5, CSS3
         //   - 결과: index.html      (웹 과제만, 생략하면 index.html 또는 첫 번째 html)
         const GITHUB_REPO = 'Krul0127/git_project_20240643';
+        // GitHub Pages 주소: 저장소 파일이 그대로 웹사이트로 열려서, 웹 과제의 실행 결과를 바로 볼 수 있음
+        const PAGES_URL = 'https://krul0127.github.io/git_project_20240643/';
         const PROJECT_ROOTS = {
             mobile:  { label: '모바일 웹',  icon: '🌐', thumb: 'thumb_web',     web: true  },
             android: { label: '안드로이드', icon: '🤖', thumb: 'thumb_android', web: false }
@@ -400,8 +402,9 @@
             if (p.demo) {
                 const a = document.createElement('a');
                 a.className = 'btn btn-sm btn_main';
-                a.href = '../' + p.path.split('/')[1] + '/' + p.demo;   // mobile/home 기준 → mobile/폴더
+                a.href = PAGES_URL + p.path + '/' + p.demo;   // 예: .../git_project_20240643/mobile/9th/lotto.html
                 a.target = '_blank';
+                a.rel = 'noopener noreferrer';
                 a.textContent = '결과 보기';
                 a.setAttribute('data-swap', 'Demo');
                 links.appendChild(a);
