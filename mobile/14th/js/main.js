@@ -442,7 +442,8 @@ async function openDetail(it) {
     const links = document.getElementById('modalLinks');
     links.innerHTML = '';
     if (it.mapy && it.mapx) {
-        addLink(links, '📍 지도에서 보기', 'https://www.google.com/maps/search/?api=1&query=' + it.mapy + ',' + it.mapx);
+        // 구글 지도 길찾기: 출발지는 지금 내 위치, 이동수단은 대중교통(transit) → 버스 경로가 나옴
+        addLink(links, '🚌 버스 경로 보기', 'https://www.google.com/maps/dir/?api=1&destination=' + it.mapy + ',' + it.mapx + '&travelmode=transit');
     }
 
     modal.hidden = false;
