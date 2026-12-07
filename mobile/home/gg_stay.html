@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>경기도 숙박 정보 - ChoSungmin</title>
+    <meta name="description" content="경기도 숙박업소 공공데이터를 활용한 수업 실습 프로젝트.">
+    <link rel="icon" type="image/svg+xml" href="imgs/favicon.svg">
+    <link rel="stylesheet" href="css/reset.css">
+    <style>
+        body { background-color: var(--g-111111); color: var(--g-eeeeee); min-height: 100vh; font-family: sans-serif; }
+        .stay_wrap { max-width: 760px; margin: 0 auto; padding: 64px 24px 48px; }
+        .stay_wrap h1 { color: var(--g-ffffff); font-size: 1.6rem; margin-bottom: 8px; }
+        .stay_sub { color: var(--g-888888); font-size: 0.9rem; margin-bottom: 32px; }
+        .stay_card { background-color: var(--g-1c1c1c); border: 1px solid var(--g-2a2a2a); border-radius: 10px; padding: 20px 24px; margin-bottom: 16px; }
+        .stay_card h2 { color: #e67e22; font-size: 1.05rem; margin-bottom: 10px; }
+        .stay_card p, .stay_card li { color: var(--g-cccccc); font-size: 0.92rem; line-height: 1.7; }
+        .stay_card ul { padding-left: 18px; list-style: disc; }
+        .stay_card a { color: #e67e22; }
+        .stay_back { display: inline-block; margin-top: 16px; color: var(--g-aaaaaa); font-size: 0.88rem; }
+        .stay_back:hover { color: #e67e22; }
+    </style>
+    <link rel="stylesheet" href="css/theme.css">
+    <script src="js/theme.js"></script>
+</head>
+
+<body>
+    <main class="stay_wrap">
+        <h1 data-swap="Gyeonggi-do Accommodation Info">경기도 숙박 정보</h1>
+        <p class="stay_sub" data-swap="Class project using Gyeonggi-do public accommodation data">경기도 숙박업소 공공데이터를 활용한 수업 실습 프로젝트</p>
+
+        <section class="stay_card">
+            <h2 data-swap="About">프로젝트 소개</h2>
+            <p data-swap="This project shows accommodations in Gyeonggi-do (hotels, motels, pensions, etc.) by city using public data provided by Gyeonggi-do.">경기도가 제공하는 공공데이터를 이용해 경기도 내 숙박업소(호텔, 모텔, 펜션 등)를 시·군별로 조회하고 보여 주는 프로젝트입니다.</p>
+        </section>
+
+        <section class="stay_card">
+            <h2 data-swap="Data Used">활용 데이터</h2>
+            <ul>
+                <li data-swap="Gyeonggi-do accommodation business status (Gyeonggi Data Dream / data.go.kr)">경기도 숙박업 현황 (경기데이터드림 / 공공데이터포털)</li>
+                <li data-swap="Fields: business name, address, status, location, phone number">사용 항목: 사업장명, 주소, 영업상태, 위치(좌표), 전화번호</li>
+            </ul>
+        </section>
+
+        <section class="stay_card">
+            <h2 data-swap="Features">주요 기능</h2>
+            <ul>
+                <li data-swap="Accommodation list by city / county">시·군별 숙박업소 목록 조회</li>
+                <li data-swap="Search by name and filter by type">이름 검색, 업종별 필터</li>
+                <li data-swap="Show only businesses currently open">영업 중인 곳만 보기</li>
+                <li data-swap="Show location on a map">지도에 위치 표시</li>
+            </ul>
+        </section>
+
+        <section class="stay_card">
+            <h2 data-swap="Developer">개발자</h2>
+            <p><span data-swap="Cho Sungmin">조성민</span> · <a href="https://github.com/Krul0127/git_project_20240643" target="_blank" rel="noopener noreferrer">GitHub</a></p>
+        </section>
+
+        <a class="stay_back" href="exam01.html" data-swap="← Back to portfolio">← 포트폴리오로 돌아가기</a>
+    </main>
+    <script src="js/lang.js"></script>
+</body>
+
+</html>

@@ -24,7 +24,8 @@ const LANG_TITLES = {
     '로그인 - ChoSungmin': 'Log In - ChoSungmin',
     '자기소개 - ChoSungmin': 'About Me - ChoSungmin',
     '게임 소식 - ChoSungmin': 'Game News - ChoSungmin',
-    '회원가입 - ChoSungmin': 'Sign Up - ChoSungmin'
+    '회원가입 - ChoSungmin': 'Sign Up - ChoSungmin',
+    '경기도 숙박 정보 - ChoSungmin': 'Gyeonggi Stay Info - ChoSungmin'
 };
 
 const HANGUL = /[ㄱ-ㅎ가-힣]/;
