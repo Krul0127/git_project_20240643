@@ -1,0 +1,172 @@
+<!DOCTYPE html> <!-- HTML5 문서임을 선언 -->
+<html lang="ko"> <!-- 문서 언어를 한국어로 지정 -->
+<head> <!-- 문서 정보 영역 시작 -->
+  <meta charset="UTF-8"> <!-- 한글이 깨지지 않도록 UTF-8 사용 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- 모바일 화면 크기에 맞춤 -->
+  <title>무비타임 - 영화 예매</title> <!-- 브라우저 탭 제목 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"> <!-- 글꼴 서버에 미리 연결 (빠르게 받기) -->
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin> <!-- 글꼴 파일 서버에 미리 연결 -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap"> <!-- [외부 글꼴] 구글 Noto Sans KR (라이브러리가 아닌 글꼴만 사용) -->
+  <link rel="stylesheet" href="css/style.css"> <!-- 스타일 파일 연결 -->
+</head> <!-- 문서 정보 영역 끝 -->
+<body> <!-- 화면 내용 시작 -->
+
+  <!-- ===== 상단 머리 영역: 로고 + 메뉴 + 로그인 상태 ===== -->
+  <header class="app-header"> <!-- 화면 맨 위 영역 -->
+    <div class="header-top"> <!-- 로고 + 메뉴 + 로그인 한 줄 (휴대폰에서는 메뉴가 아랫줄로) -->
+      <button class="logo" type="button" data-go-screen="movieScreen">🎬 무비타임</button> <!-- 로고 (누르면 영화 목록) -->
+      <nav class="main-menu"> <!-- 주 메뉴 -->
+        <button class="menu-button" type="button" data-go-screen="movieScreen">영화</button> <!-- 영화 목록 메뉴 -->
+        <button class="menu-button" type="button" data-go-screen="timetableScreen">상영시간표</button> <!-- 상영시간표 메뉴 -->
+        <button class="menu-button" type="button" data-go-screen="bookingsScreen">내 예매</button> <!-- 예매 내역 메뉴 -->
+      </nav> <!-- 주 메뉴 끝 -->
+      <div class="user-area"> <!-- 로그인 상태 영역 -->
+        <span id="userGreeting" class="user-greeting"></span> <!-- "OOO님" 인사말 자리 -->
+        <button id="loginMenuButton" class="text-button" type="button" data-go-screen="accountScreen">로그인</button> <!-- 로그인 버튼 -->
+        <button id="logoutButton" class="text-button" type="button" hidden>로그아웃</button> <!-- 로그아웃 버튼 (로그인 시에만 보임) -->
+      </div> <!-- 로그인 상태 영역 끝 -->
+    </div> <!-- 한 줄 끝 -->
+  </header> <!-- 상단 영역 끝 -->
+
+  <main class="app-main"> <!-- 화면 본문 시작 -->
+
+    <!-- ===== 화면 1: 메인 배너 + 영화 목록 (기능 1.1) ===== -->
+    <section id="movieScreen" class="screen"> <!-- 영화 목록 화면 -->
+      <div id="heroBanner" class="hero-banner"></div> <!-- 무비차트 상위 영화 큰 배너 (JS가 채움, 자동으로 넘어감) -->
+      <div id="heroDots" class="hero-dots"></div> <!-- 배너 넘기기 점 버튼들 (JS가 채움) -->
+      <div class="chart-tabs"> <!-- 상영중 / 개봉예정 탭 -->
+        <button class="chart-tab is-active" type="button" data-movie-tab="now">무비차트 · 상영중</button> <!-- 상영중 탭 -->
+        <button class="chart-tab" type="button" data-movie-tab="upcoming">상영예정작</button> <!-- 개봉예정 탭 -->
+      </div> <!-- 탭 끝 -->
+      <div class="origin-filter" role="group" aria-label="영화 국적"> <!-- 전체 / 한국영화 / 외국영화 버튼 -->
+        <button class="chip origin-chip" type="button" data-origin="all" aria-pressed="true">전체</button> <!-- 전체 -->
+        <button class="chip origin-chip" type="button" data-origin="korean" aria-pressed="false">한국영화</button> <!-- 한국영화만 -->
+        <button class="chip origin-chip" type="button" data-origin="foreign" aria-pressed="false">외국영화</button> <!-- 외국영화만 -->
+      </div> <!-- 국적 버튼 끝 -->
+      <div class="status-box"></div> <!-- 로딩/빈 결과/오류 안내 자리 -->
+      <ul id="movieList" class="movie-grid"></ul> <!-- 영화 카드들이 들어갈 자리 -->
+      <p id="dataSourceNotice" class="notice-text data-source"></p> <!-- 영화 정보 출처 안내 (JS가 채움) -->
+    </section> <!-- 영화 목록 화면 끝 -->
+
+    <!-- ===== 화면 2: 영화 상세 (기능 1.2) ===== -->
+    <section id="movieDetailScreen" class="screen" hidden> <!-- 영화 상세 화면 -->
+      <button class="back-button" type="button" data-go-screen="movieScreen">← 영화 목록</button> <!-- 뒤로 가기 -->
+      <div class="status-box"></div> <!-- 안내 자리 -->
+      <div id="movieDetail" class="movie-detail"></div> <!-- 상세 내용이 들어갈 자리 -->
+    </section> <!-- 영화 상세 화면 끝 -->
+
+    <!-- ===== 화면 3: 상영시간표 (기능 2.1) ===== -->
+    <section id="timetableScreen" class="screen" hidden> <!-- 상영시간표 화면 -->
+      <h2 class="screen-title">상영시간표</h2> <!-- 화면 제목 -->
+      <div class="filter-group"> <!-- 영화 고르기 묶음 -->
+        <label for="movieFilterSelect">영화</label> <!-- 이름표 -->
+        <select id="movieFilterSelect"></select> <!-- 영화 선택 상자 (JS가 채움) -->
+      </div> <!-- 영화 고르기 묶음 끝 -->
+      <div class="filter-group"> <!-- 극장 고르기 묶음 -->
+        <span class="filter-label">극장</span> <!-- 이름표 -->
+        <div id="theaterChipList" class="chip-list"></div> <!-- 극장 버튼들 (JS가 채움) -->
+      </div> <!-- 극장 고르기 묶음 끝 -->
+      <div class="filter-group"> <!-- 날짜 고르기 묶음 -->
+        <span class="filter-label">날짜</span> <!-- 이름표 -->
+        <div id="dateChipList" class="chip-list"></div> <!-- 날짜 버튼들 (JS가 채움) -->
+      </div> <!-- 날짜 고르기 묶음 끝 -->
+      <div class="status-box"></div> <!-- 안내 자리 -->
+      <div id="showtimeList" class="showtime-list"></div> <!-- 상영 회차 목록 자리 -->
+    </section> <!-- 상영시간표 화면 끝 -->
+
+    <!-- ===== 화면 4: 좌석 선택 (기능 3.1) ===== -->
+    <section id="seatScreen" class="screen" hidden> <!-- 좌석 선택 화면 -->
+      <button class="back-button" type="button" data-go-screen="timetableScreen">← 상영시간표</button> <!-- 뒤로 가기 -->
+      <div id="seatShowtimeInfo" class="info-card"></div> <!-- 선택한 회차 정보 -->
+      <div id="peopleCounter" class="people-counter"></div> <!-- 관람 인원 선택 (JS가 채움) -->
+      <div class="screen-bar">SCREEN</div> <!-- 스크린 위치 표시 -->
+      <div class="status-box"></div> <!-- 안내 자리 -->
+      <div id="seatMap" class="seat-map"></div> <!-- 좌석 배치도 (JS가 채움) -->
+      <div class="seat-legend"> <!-- 좌석 색 설명 -->
+        <span><i class="legend-box"></i>선택 가능</span> <!-- 빈 좌석 -->
+        <span><i class="legend-box is-selected"></i>선택함</span> <!-- 고른 좌석 -->
+        <span><i class="legend-box is-sold"></i>선택 불가</span> <!-- 팔린 좌석 -->
+      </div> <!-- 좌석 색 설명 끝 -->
+      <div class="summary-bar"> <!-- 아래 요약 줄 -->
+        <span id="seatSummary">좌석을 선택해 주세요.</span> <!-- 고른 좌석과 금액 -->
+        <button id="goToPaymentButton" class="main-button" type="button" disabled>결제하기</button> <!-- 결제로 가기 버튼 -->
+      </div> <!-- 요약 줄 끝 -->
+    </section> <!-- 좌석 선택 화면 끝 -->
+
+    <!-- ===== 화면 5: 결제 (기능 3.2) ===== -->
+    <section id="paymentScreen" class="screen" hidden> <!-- 결제 화면 -->
+      <button class="back-button" type="button" data-go-screen="seatScreen">← 좌석 다시 고르기</button> <!-- 뒤로 가기 -->
+      <h2 class="screen-title">결제</h2> <!-- 화면 제목 -->
+      <div id="paymentSummary" class="info-card"></div> <!-- 결제할 내용 요약 -->
+      <p class="notice-text">※ 실습용 화면이라 실제 결제는 일어나지 않으며 카드 번호도 받지 않습니다.</p> <!-- 실습용 안내 -->
+      <fieldset class="payment-methods"> <!-- 결제 수단 묶음 -->
+        <legend>결제 수단</legend> <!-- 묶음 이름 -->
+        <label><input type="radio" name="paymentMethod" value="신용카드" checked> 신용카드</label> <!-- 신용카드 -->
+        <label><input type="radio" name="paymentMethod" value="간편결제"> 간편결제</label> <!-- 간편결제 -->
+        <label><input type="radio" name="paymentMethod" value="휴대폰"> 휴대폰 결제</label> <!-- 휴대폰 결제 -->
+      </fieldset> <!-- 결제 수단 묶음 끝 -->
+      <label class="test-option"><input id="paymentFailTest" type="checkbox"> 결제 실패 상황 테스트</label> <!-- 실패 흐름 확인용 체크 -->
+      <div class="status-box"></div> <!-- 결제 결과 안내 자리 -->
+      <button id="payButton" class="main-button wide" type="button">결제하기</button> <!-- 결제 요청 버튼 -->
+    </section> <!-- 결제 화면 끝 -->
+
+    <!-- ===== 화면 6: 예매 완료 ===== -->
+    <section id="bookingDoneScreen" class="screen" hidden> <!-- 예매 완료 화면 -->
+      <div class="done-box"> <!-- 완료 안내 상자 -->
+        <p class="done-icon">🎉</p> <!-- 축하 아이콘 -->
+        <h2>예매가 확정되었어요</h2> <!-- 완료 제목 -->
+        <p id="bookingDoneMessage"></p> <!-- 예매 번호 안내 자리 -->
+        <button id="showDoneTicketButton" class="main-button" type="button">입장권 보기</button> <!-- 입장권 보기 버튼 -->
+        <button class="text-button" type="button" data-go-screen="bookingsScreen">내 예매 내역</button> <!-- 예매 내역으로 -->
+      </div> <!-- 완료 안내 상자 끝 -->
+    </section> <!-- 예매 완료 화면 끝 -->
+
+    <!-- ===== 화면 7: 내 예매 내역 (기능 4.1, 4.3) ===== -->
+    <section id="bookingsScreen" class="screen" hidden> <!-- 예매 내역 화면 -->
+      <h2 class="screen-title">내 예매 내역</h2> <!-- 화면 제목 -->
+      <div class="status-box"></div> <!-- 안내 자리 -->
+      <ul id="bookingList" class="booking-list"></ul> <!-- 예매 카드들이 들어갈 자리 -->
+    </section> <!-- 예매 내역 화면 끝 -->
+
+    <!-- ===== 화면 8: 모바일 입장권 (기능 4.2) ===== -->
+    <section id="ticketScreen" class="screen" hidden> <!-- 입장권 화면 -->
+      <button class="back-button" type="button" data-go-screen="bookingsScreen">← 내 예매 내역</button> <!-- 뒤로 가기 -->
+      <div class="status-box"></div> <!-- 안내 자리 -->
+      <div id="ticketCard" class="ticket"></div> <!-- 입장권 내용 자리 -->
+    </section> <!-- 입장권 화면 끝 -->
+
+    <!-- ===== 화면 9: 로그인 / 가입 (기능 5.1, 5.2) ===== -->
+    <section id="accountScreen" class="screen" hidden> <!-- 계정 화면 -->
+      <div class="account-tabs"> <!-- 로그인/가입 전환 버튼 -->
+        <button id="showLoginTab" class="tab-button is-active" type="button">로그인</button> <!-- 로그인 탭 -->
+        <button id="showSignupTab" class="tab-button" type="button">회원가입</button> <!-- 가입 탭 -->
+      </div> <!-- 전환 버튼 끝 -->
+      <p id="accountNotice" class="notice-text"></p> <!-- "로그인이 필요해요" 같은 안내 자리 -->
+      <form id="loginForm" class="account-form"> <!-- 로그인 양식 -->
+        <label>아이디 <input name="userId" autocomplete="username" required></label> <!-- 아이디 입력 -->
+        <label>비밀번호 <input name="password" type="password" autocomplete="current-password" required></label> <!-- 비밀번호 입력 -->
+        <div class="status-box"></div> <!-- 결과 안내 자리 -->
+        <button class="main-button wide" type="submit">로그인</button> <!-- 로그인 버튼 -->
+      </form> <!-- 로그인 양식 끝 -->
+      <form id="signupForm" class="account-form" hidden> <!-- 가입 양식 -->
+        <label>이름 <input name="userName" autocomplete="name" required></label> <!-- 이름 입력 -->
+        <label>아이디 (영문·숫자 4자 이상) <input name="userId" autocomplete="username" required></label> <!-- 아이디 입력 -->
+        <label>비밀번호 (6자 이상) <input name="password" type="password" autocomplete="new-password" required></label> <!-- 비밀번호 입력 -->
+        <div class="status-box"></div> <!-- 결과 안내 자리 -->
+        <button class="main-button wide" type="submit">가입하기</button> <!-- 가입 버튼 -->
+      </form> <!-- 가입 양식 끝 -->
+    </section> <!-- 계정 화면 끝 -->
+
+  </main> <!-- 화면 본문 끝 -->
+
+  <!-- ===== 맨 아래 정보 영역 ===== -->
+  <footer class="app-footer"> <!-- 바닥 영역 -->
+    <p class="footer-logo">🎬 무비타임</p> <!-- 로고 -->
+    <p>대학 수업 실습용 영화 예매 웹사이트 · 실제 예매·결제는 이루어지지 않습니다.</p> <!-- 사이트 설명 -->
+    <p>극장 · 상영시간표 · 좌석은 실습용 샘플 데이터입니다.</p> <!-- 데이터 안내 -->
+  </footer> <!-- 바닥 영역 끝 -->
+
+  <script src="js/env.js"></script> <!-- .env 의 API 키 (node make-env.js 로 생성, 깃허브 제외) -->
+  <script src="js/script.js"></script> <!-- 동작 스크립트 연결 -->
+</body> <!-- 화면 내용 끝 -->
+</html> <!-- 문서 끝 -->
