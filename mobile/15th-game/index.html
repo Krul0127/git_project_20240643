@@ -26,11 +26,17 @@
     <div id="health-bar">
       <div id="health-bar-fill"></div>
     </div>
+    <div id="hunger-bar">
+      <div id="hunger-bar-fill"></div>
+    </div>
     <div id="status-line">
       <span id="score-display">처치 0</span>
       <span id="time-display">낮</span>
     </div>
   </div>
+
+  <!-- 잠깐 떴다 사라지는 알림 (침대·배부름 등) -->
+  <div id="message-display" class="is-hidden"></div>
 
   <!-- 핫바 칸은 src/ui.js 가 CONFIG.HOTBAR_SLOT_COUNT 만큼 만들어 넣는다 -->
   <div id="inventory-bar"></div>
@@ -41,7 +47,8 @@
     <div class="menu-panel">
       <p class="menu-hint">WASD 이동 · W 두 번 달리기 · Shift 웅크리기 · 스페이스 점프/헤엄</p>
       <p class="menu-hint">좌클릭 누르고 있기 채굴 · 좌클릭 공격 · 우클릭 설치</p>
-      <p class="menu-hint">1~9 / 마우스 휠 핫바 선택 · E 인벤토리·제작 · 제작대 우클릭</p>
+      <p class="menu-hint">1~9 / 마우스 휠 핫바 선택 · E 인벤토리·제작 · 제작대·상자·화로·침대 우클릭</p>
+      <p class="menu-hint">음식을 들고 우클릭으로 먹기 · 배가 차 있어야 체력이 회복됩니다</p>
       <p class="menu-hint">통나무 → 널빤지 → 제작대 → 곡괭이 순서로 시작해 보세요</p>
       <p class="menu-hint">R 월드 초기화 · ESC 일시정지</p>
 
@@ -52,7 +59,7 @@
       </div>
       <div class="setting-row">
         <label for="render-distance-slider">렌더 거리</label>
-        <input id="render-distance-slider" type="range" min="1" max="6" step="1">
+        <input id="render-distance-slider" type="range" min="1" max="12" step="1">
         <span id="render-distance-value" class="setting-value"></span>
       </div>
       <div class="setting-row">
@@ -78,9 +85,23 @@
         <div id="inventory-hotbar-grid" class="slot-grid is-hotbar"></div>
         <p class="menu-hint">칸을 눌러 집고, 다른 칸을 눌러 옮기기 · E 닫기</p>
       </section>
-      <section class="inventory-section">
+      <section id="crafting-section" class="inventory-section">
         <h2>제작</h2>
         <div id="recipe-list"></div>
+      </section>
+      <!-- 상자·화로를 열었을 때 제작 대신 보인다. 칸은 src/inventory-screen.js 가 채운다 -->
+      <section id="container-section" class="inventory-section is-hidden">
+        <h2 id="container-title">상자</h2>
+        <div id="chest-grid" class="slot-grid"></div>
+        <div id="furnace-panel" class="is-hidden">
+          <div class="furnace-column">
+            <div id="furnace-input-slot" class="furnace-slot"></div>
+            <div class="furnace-flame"><div id="furnace-flame-fill"></div></div>
+            <div id="furnace-fuel-slot" class="furnace-slot"></div>
+          </div>
+          <div class="furnace-arrow"><div id="furnace-arrow-fill"></div></div>
+          <div id="furnace-output-slot" class="furnace-slot"></div>
+        </div>
       </section>
     </div>
   </div>
@@ -88,7 +109,8 @@
   <div id="game-over-screen" class="overlay-screen is-hidden">
     <h1>GAME OVER</h1>
     <p id="final-score"></p>
-    <button id="restart-button" class="menu-button" type="button">다시 시작</button>
+    <p class="menu-hint">가지고 있던 아이템은 쓰러진 자리에 떨어졌습니다</p>
+    <button id="restart-button" class="menu-button" type="button">부활</button>
   </div>
 
   <script type="module" src="src/main.js"></script>

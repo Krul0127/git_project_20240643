@@ -7,10 +7,10 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { state } from './state.js';
 import { scene } from './scene.js';
-import { getBlockMaterials } from './world.js';
+import { getBlockMaterials, isChunkLoadedAt } from './world.js';
 import { moveBody } from './physics.js';
 import { addItem, hasRoomFor } from './inventory.js';
-import { isPlaceableBlock, getItemIconMaterial } from './items.js';
+import { isCubeBlockItem, getItemIconMaterial } from './items.js';
 import { playSound } from './sound.js';
 import { renderHotbar } from './ui.js';
 
@@ -23,7 +23,7 @@ const dropIconGeometry = new THREE.PlaneGeometry(CONFIG.DROP_SIZE * 1.6, CONFIG.
 const pickupCenter = new THREE.Vector3();
 
 function createDropMesh(itemType) {
-  if (isPlaceableBlock(itemType)) return new THREE.Mesh(dropCubeGeometry, getBlockMaterials(itemType));
+  if (isCubeBlockItem(itemType)) return new THREE.Mesh(dropCubeGeometry, getBlockMaterials(itemType));
   return new THREE.Mesh(dropIconGeometry, getItemIconMaterial(itemType));
 }
 
@@ -50,6 +50,18 @@ export function spawnDrop(item, position) {
 function removeDrop(index) {
   scene.remove(state.drops[index].mesh);
   state.drops.splice(index, 1);
+}
+
+/**
+ * 인벤토리를 모두 position 에 쏟고 비운다 (죽었을 때). 부활한 뒤 돌아와 주울 수 있다.
+ */
+export function dropAllInventory(position) {
+  state.inventory.forEach((item, index) => {
+    if (!item) return;
+    spawnDrop(item, position);
+    state.inventory[index] = null;
+  });
+  renderHotbar();
 }
 
 export function clearDrops() {
@@ -91,6 +103,8 @@ export function updateDrops(dt) {
       removeDrop(i);
       continue;
     }
+    // 청크가 지워진 곳(멀리 떠나 온 곳)에서는 땅이 없어 끝없이 떨어지므로 멈춰 둔다
+    if (!isChunkLoadedAt(drop.position)) continue;
     moveBody(drop, dt);
     // 땅에 닿으면 미끄러지지 않게 수평 속도를 없앤다
     if (drop.isOnGround) drop.velocity.x = drop.velocity.z = 0;

@@ -1,6 +1,6 @@
 /**
  * ui.js
- * 역할: HUD(체력바·점수·시간·인벤토리·물속 화면), 시작/일시정지 메뉴, 게임 오버 화면, 설정 슬라이더.
+ * 역할: HUD(체력바·배고픔·점수·시간·인벤토리·물속 화면·알림), 시작/일시정지 메뉴, 게임 오버 화면, 설정 슬라이더.
  * NOTE: 여기서 찾는 id 는 index.html 과 철자가 같아야 한다.
  */
 import { CONFIG } from './config.js';
@@ -14,6 +14,8 @@ const resumeButton = document.getElementById('resume-button');
 const gameOverScreen = document.getElementById('game-over-screen');
 const finalScore = document.getElementById('final-score');
 const healthBarFill = document.getElementById('health-bar-fill');
+const hungerBarFill = document.getElementById('hunger-bar-fill');
+const messageDisplay = document.getElementById('message-display');
 const scoreDisplay = document.getElementById('score-display');
 const timeDisplay = document.getElementById('time-display');
 const waterOverlay = document.getElementById('water-overlay');
@@ -80,6 +82,21 @@ export function renderHotbar() {
 export function updateHealthBar() {
   const healthPercent = (state.health / CONFIG.PLAYER_MAX_HEALTH) * 100;
   healthBarFill.style.width = `${healthPercent}%`;
+}
+
+export function updateHungerBar() {
+  const hungerPercent = (state.hunger / CONFIG.HUNGER_MAX) * 100;
+  hungerBarFill.style.width = `${hungerPercent}%`;
+}
+
+let messageTimeoutId = null;
+
+/** 화면 가운데에 알림을 잠깐 띄운다. 새 알림이 오면 이전 것을 바로 바꾼다. */
+export function showMessage(text) {
+  messageDisplay.textContent = text;
+  messageDisplay.classList.remove('is-hidden');
+  clearTimeout(messageTimeoutId);
+  messageTimeoutId = setTimeout(() => messageDisplay.classList.add('is-hidden'), CONFIG.MESSAGE_SECONDS * 1000);
 }
 
 export function updateScore() {

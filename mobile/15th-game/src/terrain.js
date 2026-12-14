@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { SimplexNoise } from 'three/addons/math/SimplexNoise.js';
 import { CONFIG } from './config.js';
 import { state } from './state.js';
-import { getBlockKey, blockToChunkCoord } from './coords.js';
+import { setChunkBlock, getChunkBlock, isInsideChunk } from './chunk-data.js';
 
 /**
  * 같은 seed 면 같은 수열을 주는 난수 (mulberry32).
@@ -141,10 +141,10 @@ export function fillColumn(chunk, x, z) {
     if (isCave) continue;
     let blockType = getNaturalBlockType(y, columnHeight, biome);
     if (blockType === 'stone') blockType = getStoneOrOre(x, y, z);
-    chunk.blockTypeByKey.set(getBlockKey(x, y, z), blockType);
+    setChunkBlock(chunk, x, y, z, blockType);
   }
   for (let y = columnHeight; y < CONFIG.WATER_LEVEL; y++) {
-    chunk.blockTypeByKey.set(getBlockKey(x, y, z), 'water');
+    setChunkBlock(chunk, x, y, z, 'water');
   }
 }
 
@@ -178,10 +178,6 @@ function getTreeTrunkHeight(x, z) {
   return CONFIG.TREE_MIN_TRUNK_HEIGHT + Math.floor(getColumnRandom(x, z, 2) * heightRange);
 }
 
-function isInsideChunk(chunk, x, z) {
-  return blockToChunkCoord(x) === chunk.chunkX && blockToChunkCoord(z) === chunk.chunkZ;
-}
-
 /**
  * 잎 층 모양: 아래 두 층은 반지름 2(모서리 제외), 위 두 층은 반지름 1 (맨 위는 십자).
  */
@@ -207,14 +203,14 @@ function addTreeBlocks(chunk, treeX, treeZ, trunkHeight) {
         if (isCornerCut && isCorner) continue;
         const x = treeX + dx;
         const z = treeZ + dz;
-        const key = getBlockKey(x, topY + offsetY, z);
-        if (isInsideChunk(chunk, x, z) && !chunk.blockTypeByKey.has(key)) chunk.blockTypeByKey.set(key, 'leaves');
+        const y = topY + offsetY;
+        if (isInsideChunk(chunk, x, z) && getChunkBlock(chunk, x, y, z) === null) setChunkBlock(chunk, x, y, z, 'leaves');
       }
     }
   }
   if (!isInsideChunk(chunk, treeX, treeZ)) return;
   // 줄기는 잎을 덮어쓴다
-  for (let y = baseY; y <= topY; y++) chunk.blockTypeByKey.set(getBlockKey(treeX, y, treeZ), 'log');
+  for (let y = baseY; y <= topY; y++) setChunkBlock(chunk, treeX, y, treeZ, 'log');
 }
 
 export function addChunkTrees(chunk, startX, startZ) {

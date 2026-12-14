@@ -91,20 +91,25 @@ export function wearSelectedTool() {
   return true;
 }
 
+/** 두 칸이 같은 종류라 합칠 수 있는가 (맞바꾸지 않고 한쪽으로 모은다). */
+export function canMergeSlots(fromSlot, toSlot) {
+  return Boolean(fromSlot && toSlot && fromSlot.itemType === toSlot.itemType);
+}
+
 /**
- * 두 칸을 맞바꾼다. 같은 종류면 가능한 만큼 한쪽으로 합친다.
+ * 한 칸을 다른 칸으로 옮긴다. 칸 목록은 인벤토리·상자·화로 어느 것이든 된다.
+ * 같은 종류면 가능한 만큼 합치고, 아니면 맞바꾼다.
  */
-export function moveSlot(fromIndex, toIndex) {
-  const fromSlot = state.inventory[fromIndex];
-  const toSlot = state.inventory[toIndex];
-  const canMerge = fromSlot && toSlot && fromSlot.itemType === toSlot.itemType;
-  if (!canMerge) {
-    state.inventory[fromIndex] = toSlot;
-    state.inventory[toIndex] = fromSlot;
+export function moveItemBetween(fromSlots, fromIndex, toSlots, toIndex) {
+  const fromSlot = fromSlots[fromIndex];
+  const toSlot = toSlots[toIndex];
+  if (!canMergeSlots(fromSlot, toSlot)) {
+    fromSlots[fromIndex] = toSlot;
+    toSlots[toIndex] = fromSlot;
     return;
   }
   const moved = Math.min(getMaxStack(toSlot.itemType) - toSlot.count, fromSlot.count);
   toSlot.count += moved;
   fromSlot.count -= moved;
-  if (fromSlot.count === 0) state.inventory[fromIndex] = null;
+  if (fromSlot.count === 0) fromSlots[fromIndex] = null;
 }

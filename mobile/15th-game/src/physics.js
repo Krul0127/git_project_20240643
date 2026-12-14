@@ -16,19 +16,22 @@ export function getLastOverlappingBlock(max) {
   return Math.ceil(max + 0.5) - 1;
 }
 
+// PERF: 충돌 검사는 몸마다 한 프레임에 여러 번 돈다. 범위 객체를 매번 만들지 않고 이것을 덮어쓴다
+const sharedBlockRange = { fromX: 0, toX: 0, fromY: 0, toY: 0, fromZ: 0, toZ: 0 };
+const HORIZONTAL_AXES = ['x', 'z'];
+
 /**
- * 몸이 차지하는 블록 범위.
+ * 몸이 차지하는 블록 범위. 공용 객체를 돌려주므로 받은 자리에서 바로 쓰고 보관하지 않는다.
  */
 export function getBodyBlockRange(position, width, height) {
   const halfWidth = width / 2;
-  return {
-    fromX: getFirstOverlappingBlock(position.x - halfWidth),
-    toX: getLastOverlappingBlock(position.x + halfWidth),
-    fromY: getFirstOverlappingBlock(position.y),
-    toY: getLastOverlappingBlock(position.y + height),
-    fromZ: getFirstOverlappingBlock(position.z - halfWidth),
-    toZ: getLastOverlappingBlock(position.z + halfWidth),
-  };
+  sharedBlockRange.fromX = getFirstOverlappingBlock(position.x - halfWidth);
+  sharedBlockRange.toX = getLastOverlappingBlock(position.x + halfWidth);
+  sharedBlockRange.fromY = getFirstOverlappingBlock(position.y);
+  sharedBlockRange.toY = getLastOverlappingBlock(position.y + height);
+  sharedBlockRange.fromZ = getFirstOverlappingBlock(position.z - halfWidth);
+  sharedBlockRange.toZ = getLastOverlappingBlock(position.z + halfWidth);
+  return sharedBlockRange;
 }
 
 export function isBoxColliding(position, width, height) {
@@ -64,7 +67,7 @@ export function moveBody(body, dt) {
   body.velocity.y = Math.max(body.velocity.y - CONFIG.GRAVITY * gravityScale * dt, -maxFallSpeed);
 
   let isBlockedHorizontally = false;
-  for (const axis of ['x', 'z']) {
+  for (const axis of HORIZONTAL_AXES) {
     const step = body.velocity[axis] * dt;
     body.position[axis] += step;
     if (isBoxColliding(body.position, body.width, body.height)) {

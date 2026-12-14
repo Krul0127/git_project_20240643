@@ -10,7 +10,7 @@ import { state } from './state.js';
 import { renderer } from './scene.js';
 import { getBlockMaterials } from './world.js';
 import { getSelectedItemType } from './inventory.js';
-import { isPlaceableBlock, getItemIconMaterial } from './items.js';
+import { isCubeBlockItem, getItemIconMaterial } from './items.js';
 
 const HAND_REST_POSITION = new THREE.Vector3(0.5, -0.45, -0.8);
 const WALK_BOB_FREQUENCY = 10;  // 초당 흔들림 속도
@@ -64,7 +64,7 @@ function updateHeldItem() {
   const itemType = getSelectedItemType();
   if (itemType === shownItemType) return;
   shownItemType = itemType;
-  const isBlock = itemType !== null && isPlaceableBlock(itemType);
+  const isBlock = itemType !== null && isCubeBlockItem(itemType);
   armMesh.visible = itemType === null;
   heldBlockMesh.visible = isBlock;
   heldIconMesh.visible = itemType !== null && !isBlock;

@@ -2,7 +2,9 @@
  * storage.js
  * 역할: localStorage 저장·불러오기, v1 → v2 마이그레이션.
  * 저장 형식(v2): { version, changedBlocks, player:{x,y,z}, health, selectedSlotIndex, inventory, score, timeOfDaySec, settings }
- * 나중에 추가된 선택 항목: inventory(36칸, { itemType, count, durability? }), worldSeed, terrainVersion.
+ * 나중에 추가된 선택 항목: inventory(36칸, { itemType, count, durability? }), worldSeed, terrainVersion,
+ *   hunger, containers({ "x,y,z": { kind, slots, burnLeftSec?, burnTotalSec?, smeltProgressSec? } }), spawnPoint({x,y,z}).
+ *   없으면 기본값으로 시작한다 (예전 저장도 그대로 읽힌다).
  * - 예전 9칸 { blockType, count } 인벤토리도 읽는다.
  * - terrainVersion 이 다르면(지형 생성 방식이 바뀐 예전 저장) 블록 변경·위치는 새 지형과 어긋나므로 버리고,
  *   인벤토리·점수·설정만 살린다.
@@ -12,15 +14,38 @@ import { CONFIG, STORAGE_KEYS, SAVE_VERSION, BLOCK_TYPES, INVENTORY_KEY_CODES } 
 import { state } from './state.js';
 import { isKnownItem, getMaxStack, getToolInfo } from './items.js';
 
-// 지형 생성 방식이 바뀔 때마다 올린다. 1 = 높이 노이즈만, 2 = 바이옴·동굴·광석
-const TERRAIN_VERSION = 2;
+// 지형 생성 방식이 바뀔 때마다 올린다. 1 = 높이 노이즈만, 2 = 바이옴·동굴·광석, 3 = 월드 높이 128·지표 32칸 올림
+const TERRAIN_VERSION = 3;
 
 const BLOCK_KEY_PATTERN = /^-?\d+,-?\d+,-?\d+$/;
 
 /**
  * 현재 진행 상태를 v2 형식으로 저장한다.
  */
+// 바뀐 블록·핫바 선택처럼 "곧 저장해야 하는" 변경이 쌓였는가. main.js 가 주기적으로 확인해 저장한다
+let isSaveDirty = false;
+
+/**
+ * 저장이 필요하다고 표시만 한다. 실제 저장은 saveGameIfDirty 가 SAVE_DEBOUNCE_SECONDS 마다 묶어서 한다.
+ * PERF: saveGame 은 바뀐 블록 전체를 JSON 으로 만들어 localStorage 에 동기로 쓴다 (바뀐 블록 8000개면 약 25ms).
+ *       블록을 캘 때마다 부르면 채굴·설치마다 프레임이 끊긴다
+ */
+export function markSaveDirty() {
+  isSaveDirty = true;
+}
+
+/** 표시된 변경이 있을 때만 저장한다. 주기 저장·탭 숨김 때 쓴다. */
+export function saveGameIfDirty() {
+  if (isSaveDirty) saveGame();
+}
+
+/** 대기 중인 저장을 버린다. 월드를 지울 때 직전 월드 데이터가 뒤늦게 덮어써지지 않게. */
+export function discardPendingSave() {
+  isSaveDirty = false;
+}
+
 export function saveGame() {
+  isSaveDirty = false;
   const { position } = state.player;
   const data = {
     version: SAVE_VERSION,
@@ -29,6 +54,9 @@ export function saveGame() {
     changedBlocks: Object.fromEntries(state.changedBlocks),
     player: { x: position.x, y: position.y, z: position.z },
     health: Math.round(state.health),
+    hunger: state.hunger,
+    containers: serializeContainers(),
+    spawnPoint: state.spawnPoint,
     selectedSlotIndex: state.selectedSlotIndex,
     inventory: state.inventory.map((slot) => (slot ? { ...slot } : null)),
     score: state.score,
@@ -41,6 +69,14 @@ export function saveGame() {
     // 용량 초과(QuotaExceededError) 등. 게임은 계속하되 기록은 남긴다
     console.warn('저장에 실패했습니다:', error);
   }
+}
+
+function serializeContainers() {
+  const result = {};
+  for (const [blockKey, container] of state.containers) {
+    result[blockKey] = { ...container, slots: container.slots.map((slot) => (slot ? { ...slot } : null)) };
+  }
+  return result;
 }
 
 /**
@@ -57,6 +93,7 @@ export function loadGame() {
   } catch (error) {
     console.warn('저장 데이터를 읽지 못해 새로 시작합니다:', error);
     state.changedBlocks.clear();
+    state.containers.clear();
   }
   return false;
 }
@@ -65,6 +102,7 @@ export function loadGame() {
  * 저장 데이터를 모두 지운다. (R키 초기화)
  */
 export function clearSave() {
+  discardPendingSave();
   localStorage.removeItem(STORAGE_KEYS.V2_SAVE_DATA);
   localStorage.removeItem(STORAGE_KEYS.V1_CHANGED_BLOCKS);
 }
@@ -122,12 +160,17 @@ function applySaveData(data) {
     state.timeOfDaySec = clamp(data.timeOfDaySec, 0, CONFIG.DAY_CYCLE_SECONDS);
   }
 
+  if (isFiniteNumber(data.hunger)) state.hunger = clamp(data.hunger, 0, CONFIG.HUNGER_MAX);
+
   if (data.terrainVersion !== TERRAIN_VERSION) {
     console.warn('지형 생성 방식이 바뀐 예전 저장이라 블록 변경과 위치는 불러오지 않습니다 (인벤토리·점수·설정은 유지).');
     return false;
   }
   if (Number.isInteger(data.worldSeed)) state.worldSeed = data.worldSeed;
   applyChangedBlocks(data.changedBlocks);
+  // 보관함과 침대는 블록 좌표에 붙어 있으므로 지형이 같을 때만 살린다
+  applyContainers(data.containers);
+  applySpawnPoint(data.spawnPoint);
 
   const { player } = data;
   const isValidPosition = player && isFiniteNumber(player.x) && isFiniteNumber(player.y) && isFiniteNumber(player.z);
@@ -152,6 +195,37 @@ function parseInventorySlot(slot) {
     ? clamp(slot.durability, 1, tool.durability)
     : tool.durability;
   return { itemType, count: slot.count, durability };
+}
+
+const CONTAINER_SLOT_COUNTS = { chest: CONFIG.CHEST_SLOT_COUNT, furnace: 3 };
+
+/**
+ * 보관함 하나를 검증한다. 종류·칸 수가 맞지 않으면 null (그 보관함은 빈 것으로 다시 만들어진다).
+ */
+function parseContainer(container) {
+  if (typeof container !== 'object' || container === null) return null;
+  const slotCount = CONTAINER_SLOT_COUNTS[container.kind];
+  if (!slotCount || !Array.isArray(container.slots) || container.slots.length !== slotCount) return null;
+  const parsed = { kind: container.kind, slots: container.slots.map(parseInventorySlot) };
+  if (container.kind === 'furnace') {
+    parsed.burnLeftSec = isFiniteNumber(container.burnLeftSec) ? Math.max(0, container.burnLeftSec) : 0;
+    parsed.burnTotalSec = isFiniteNumber(container.burnTotalSec) ? Math.max(0, container.burnTotalSec) : 0;
+    parsed.smeltProgressSec = isFiniteNumber(container.smeltProgressSec) ? Math.max(0, container.smeltProgressSec) : 0;
+  }
+  return parsed;
+}
+
+function applyContainers(containers) {
+  if (typeof containers !== 'object' || containers === null) return;
+  for (const [blockKey, container] of Object.entries(containers)) {
+    const parsed = BLOCK_KEY_PATTERN.test(blockKey) ? parseContainer(container) : null;
+    if (parsed) state.containers.set(blockKey, parsed);
+  }
+}
+
+function applySpawnPoint(spawnPoint) {
+  const isValid = spawnPoint && [spawnPoint.x, spawnPoint.y, spawnPoint.z].every(Number.isInteger);
+  state.spawnPoint = isValid ? { x: spawnPoint.x, y: spawnPoint.y, z: spawnPoint.z } : null;
 }
 
 /**

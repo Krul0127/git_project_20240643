@@ -79,6 +79,12 @@ function playNoise({ durationSec, volume, filterHz }) {
 const SOUND_RECIPES = {
   break: () => playNoise({ durationSec: 0.15, volume: 0.6, filterHz: 1800 }),
   pickup: () => playTone({ waveType: 'sine', fromHz: 600, toHz: 900, durationSec: 0.07, volume: 0.2 }),
+  // 짧은 잡음 두 번 = 씹는 소리
+  eat: () => {
+    playNoise({ durationSec: 0.08, volume: 0.35, filterHz: 1400 });
+    setTimeout(() => playNoise({ durationSec: 0.08, volume: 0.3, filterHz: 1200 }), 120);
+  },
+  containerOpen: () => playTone({ waveType: 'triangle', fromHz: 300, toHz: 200, durationSec: 0.12, volume: 0.3 }),
   toolBreak: () => playNoise({ durationSec: 0.3, volume: 0.5, filterHz: 3000 }),
   craft: () => playTone({ waveType: 'triangle', fromHz: 440, toHz: 660, durationSec: 0.12, volume: 0.3 }),
   mineHit: () => playNoise({ durationSec: 0.06, volume: 0.3, filterHz: 1000 }),
@@ -91,6 +97,8 @@ const SOUND_RECIPES = {
     playTone({ waveType: 'sawtooth', fromHz: 200, toHz: 50, durationSec: 0.4, volume: 0.3 });
     playNoise({ durationSec: 0.3, volume: 0.4, filterHz: 1200 });
   },
+  // 짧게 떨리며 내려가는 음 = 동물이 놀란 소리
+  animalHit: () => playTone({ waveType: 'triangle', fromHz: 520, toHz: 380, durationSec: 0.25, volume: 0.3 }),
   playerHurt: () => playTone({ waveType: 'sawtooth', fromHz: 320, toHz: 140, durationSec: 0.2, volume: 0.35 }),
   gameOver: () => {
     const notesHz = [392, 330, 262, 196];

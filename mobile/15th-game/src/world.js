@@ -1,24 +1,33 @@
 /**
  * world.js
- * 역할: 블록 재질, 청크 생성·삭제, 블록 조회·변경, 블록 조준(격자 레이캐스트).
- * 자연 지형 모양은 terrain.js, 좌표 변환은 coords.js 가 맡는다.
+ * 역할: 블록 재질, 청크 생성·삭제·다시 그리기, 블록 조회·변경, 블록 조준(격자 레이캐스트).
+ * 자연 지형 모양은 terrain.js, 좌표 변환은 coords.js, 청크 데이터는 chunk-data.js,
+ * 청크 모양 만들기는 chunk-mesher.js 가 맡는다.
  */
 import * as THREE from 'three';
 import { CONFIG, BLOCK_TYPES, TEXTURE_FOLDER } from './config.js';
 import { state } from './state.js';
 import { scene } from './scene.js';
-import { saveGame } from './storage.js';
+import { markSaveDirty } from './storage.js';
 import {
   getBlockKey, parseBlockKey, getChunkKey, worldToBlockCoord, blockToChunkCoord,
 } from './coords.js';
 import { getTerrainHeight, fillColumn, addChunkTrees } from './terrain.js';
+import { createChunkData, getChunkBlock, setChunkBlock, isFluidType, WORLD_HEIGHT } from './chunk-data.js';
+import { queueFluidUpdateAround } from './fluids.js';
+import { buildChunkGeometries } from './chunk-mesher.js';
+import { atlasTexture } from './block-atlas.js';
 
 // 다른 모듈이 예전처럼 world.js 에서 가져다 쓸 수 있게 다시 내보낸다
 export { getBlockKey, parseBlockKey, worldToBlockCoord } from './coords.js';
 export { setWorldSeed, getTerrainHeight, createSeededRandom } from './terrain.js';
 
+function getChunk(chunkX, chunkZ) {
+  return state.loadedChunks.get(getChunkKey(chunkX, chunkZ));
+}
+
 function getChunkAtBlock(x, z) {
-  return state.loadedChunks.get(getChunkKey(blockToChunkCoord(x), blockToChunkCoord(z)));
+  return getChunk(blockToChunkCoord(x), blockToChunkCoord(z));
 }
 
 // ===== 재질 =====
@@ -72,30 +81,70 @@ function createBlockMaterials(blockType) {
   return [side, side, top, bottom, side, side];
 }
 
-// PERF: 재질과 모양은 모든 청크가 공유한다. 청크를 지울 때 dispose 하면 다른 청크가 깨진다
+// 손에 든 블록·떨어진 아이템용 6면 재질. 물 재질은 청크 물 메시도 함께 쓴다
+// PERF: 재질은 모든 청크가 공유한다. 청크를 지울 때 dispose 하면 다른 청크가 깨진다
 const blockMaterialsByType = {};
 for (const blockType of Object.keys(BLOCK_TYPES)) {
-  blockMaterialsByType[blockType] = createBlockMaterials(blockType);
+  // 흐르는 물은 원천 물과 같은 재질을 쓴다 (물 메시는 하나)
+  const isFlowingWater = isFluidType(blockType) && blockType !== 'water';
+  blockMaterialsByType[blockType] = isFlowingWater ? blockMaterialsByType.water : createBlockMaterials(blockType);
 }
-const blockGeometry = new THREE.BoxGeometry(1, 1, 1);
-const tempMatrix = new THREE.Matrix4();
+/**
+ * 청크용 재질에 빛 단계(light 속성)를 반영한다.
+ * - 하늘빛: 해·주변광으로 밝아진 정도에 곱한다 → 동굴·지붕 아래가 어둡다. 낮/밤은 기존 조명이 맡는다
+ * - 블록빛: 조명과 상관없이 따뜻한 색 밝기를 보장한다 → 밤에도 횃불 주변이 보인다
+ * NOTE: three.js 기본 재질의 셰이더 중간에 코드를 끼워 넣는다. three 버전을 올리면 끼워 넣을 자리 이름을 확인한다
+ */
+function addLightLevelsToMaterial(material) {
+  const blockLightColor = new THREE.Color(CONFIG.BLOCK_LIGHT_COLOR);
+  const toGlsl = (value) => value.toFixed(4);
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', 'attribute vec2 light;\nvarying vec2 vLightLevel;\n#include <common>')
+      .replace('#include <begin_vertex>', 'vLightLevel = light;\n#include <begin_vertex>');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', 'varying vec2 vLightLevel;\n#include <common>')
+      .replace('#include <aomap_fragment>', `
+        float levelsBelowSky = (1.0 - vLightLevel.x) * ${toGlsl(CONFIG.MAX_LIGHT_LEVEL)};
+        float skyBrightness = mix(${toGlsl(CONFIG.MIN_BRIGHTNESS)}, 1.0, pow(${toGlsl(CONFIG.LIGHT_FALLOFF)}, levelsBelowSky));
+        reflectedLight.directDiffuse *= skyBrightness;
+        reflectedLight.indirectDiffuse *= skyBrightness;
+        float levelsBelowTorch = (1.0 - vLightLevel.y) * ${toGlsl(CONFIG.MAX_LIGHT_LEVEL)};
+        float torchBrightness = vLightLevel.y > 0.0 ? pow(${toGlsl(CONFIG.LIGHT_FALLOFF)}, levelsBelowTorch) : 0.0;
+        vec3 torchLight = diffuseColor.rgb * vec3(${toGlsl(blockLightColor.r)}, ${toGlsl(blockLightColor.g)}, ${toGlsl(blockLightColor.b)})
+          * torchBrightness * ${toGlsl(CONFIG.BLOCK_LIGHT_INTENSITY)};
+        reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, torchLight);
+        #include <aomap_fragment>`);
+  };
+}
+
+// 청크의 단단한 블록은 모두 아틀라스 재질 하나로 그린다. vertexColors 는 모서리 그림자(AO)
+const chunkOpaqueMaterial = new THREE.MeshLambertMaterial({ map: atlasTexture, vertexColors: true });
+addLightLevelsToMaterial(chunkOpaqueMaterial);
 
 // ===== 블록 조회 =====
 /** 빈칸이거나 청크가 없으면 null. */
 export function getBlockType(x, y, z) {
   const chunk = getChunkAtBlock(x, z);
   if (!chunk) return null;
-  return chunk.blockTypeByKey.get(getBlockKey(x, y, z)) ?? null;
+  return getChunkBlock(chunk, x, y, z);
 }
 
-/** 부딪히는 블록인가. 물은 통과한다. */
+/** 부딪히는 블록인가. 물과 횃불(isPassable)은 통과한다. */
 export function isSolidBlock(x, y, z) {
   const blockType = getBlockType(x, y, z);
-  return blockType !== null && blockType !== 'water';
+  return blockType !== null && !isFluidType(blockType) && !BLOCK_TYPES[blockType].isPassable;
 }
 
+/** 조준해서 캘 수 있는 블록인가. 횃불은 통과하지만 조준은 된다. */
+function isTargetBlock(x, y, z) {
+  const blockType = getBlockType(x, y, z);
+  return blockType !== null && !isFluidType(blockType);
+}
+
+/** 물(원천·흐르는 물)인가. */
 export function isWaterBlock(x, y, z) {
-  return getBlockType(x, y, z) === 'water';
+  return isFluidType(getBlockType(x, y, z));
 }
 
 export function isChunkLoadedAt(position) {
@@ -107,7 +156,7 @@ export function isChunkLoadedAt(position) {
  */
 export function getGroundY(x, z) {
   if (getChunkAtBlock(x, z)) {
-    for (let y = CONFIG.MAX_BUILD_HEIGHT; y >= 0; y--) {
+    for (let y = WORLD_HEIGHT - 1; y >= 0; y--) {
       if (getBlockType(x, y, z) !== null) return y + 0.5;
     }
   }
@@ -115,72 +164,69 @@ export function getGroundY(x, z) {
 }
 
 // ===== 청크 메시 =====
-/**
- * 그려야 하는 블록인가. 단단한 블록은 빈칸·물과 닿은 면이 있을 때,
- * 물은 공기와 닿은 면이 있을 때만 그린다.
- * PERF: 사방이 막힌 블록을 빼면 그릴 블록 수가 10분의 1 이하로 준다
- */
-function shouldRenderBlock(x, y, z, blockType) {
-  const neighborOffsets = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-  for (const [dx, dy, dz] of neighborOffsets) {
-    if (y + dy < 0) continue;
-    const neighborType = getBlockType(x + dx, y + dy, z + dz);
-    const isNeighborOpen = blockType === 'water'
-      ? neighborType === null
-      : neighborType === null || neighborType === 'water';
-    if (isNeighborOpen) return true;
-  }
-  return false;
-}
+// 옆 청크가 다 생겨서 경계 면을 정리해야 하는 청크들 ("cx,cz" → 청크)
+const remeshQueue = new Map();
 
 function removeChunkMeshes(chunk) {
   for (const mesh of chunk.meshes) {
     scene.remove(mesh);
-    // 인스턴스 위치 버퍼만 해제한다 (모양·재질은 공유 자원)
-    mesh.dispose();
+    // 청크마다 따로 만든 모양만 해제한다 (재질은 공유 자원)
+    mesh.geometry.dispose();
   }
   chunk.meshes = [];
 }
 
+function addChunkMesh(chunk, geometry, material) {
+  if (!geometry) return null;
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(chunk.chunkX * CONFIG.CHUNK_SIZE, 0, chunk.chunkZ * CONFIG.CHUNK_SIZE);
+  // PERF: 청크는 움직이지 않으므로 매 프레임 행렬을 다시 계산하지 않는다
+  mesh.matrixAutoUpdate = false;
+  mesh.updateMatrix();
+  scene.add(mesh);
+  chunk.meshes.push(mesh);
+  return mesh;
+}
+
 /**
- * 청크를 블록 종류별 InstancedMesh 로 (다시) 만든다.
- * PERF: 블록마다 Mesh 를 만들면 draw call 이 수만 개가 된다. 종류별로 묶으면 청크당 몇 개뿐이다
+ * 청크를 보이는 면만 담은 메시(단단한 블록 1개 + 물 1개)로 (다시) 만든다.
+ * PERF: 청크당 그리기 호출이 많아야 2번이다
  */
 function buildChunkMeshes(chunk) {
   removeChunkMeshes(chunk);
+  const getNeighborChunk = (offsetX, offsetZ) => getChunk(chunk.chunkX + offsetX, chunk.chunkZ + offsetZ);
+  const { opaqueGeometry, waterGeometry, hasMissingNeighbor } = buildChunkGeometries(chunk, getNeighborChunk);
+  chunk.hasMissingNeighbor = hasMissingNeighbor;
 
-  const positionsByType = new Map();
-  for (const [key, blockType] of chunk.blockTypeByKey) {
-    const position = parseBlockKey(key);
-    if (!shouldRenderBlock(position.x, position.y, position.z, blockType)) continue;
-    if (!positionsByType.has(blockType)) positionsByType.set(blockType, []);
-    positionsByType.get(blockType).push(position);
-  }
+  addChunkMesh(chunk, opaqueGeometry, chunkOpaqueMaterial);
+  const waterMesh = addChunkMesh(chunk, waterGeometry, blockMaterialsByType.water);
+  // 반투명은 불투명한 것들을 다 그린 뒤에 그려야 뒤 지형이 비친다
+  if (waterMesh) waterMesh.renderOrder = 1;
+}
 
-  for (const [blockType, positions] of positionsByType) {
-    const mesh = new THREE.InstancedMesh(blockGeometry, blockMaterialsByType[blockType], positions.length);
-    positions.forEach((position, index) => {
-      tempMatrix.makeTranslation(position.x, position.y, position.z);
-      mesh.setMatrixAt(index, tempMatrix);
-    });
-    mesh.computeBoundingSphere();
-    mesh.userData.isWater = blockType === 'water';
-    // 반투명은 불투명한 것들을 다 그린 뒤에 그려야 뒤 지형이 비친다
-    if (mesh.userData.isWater) mesh.renderOrder = 1;
-    scene.add(mesh);
-    chunk.meshes.push(mesh);
+const NEIGHBOR_OFFSETS = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+
+function hasAllNeighbors(chunk) {
+  return NEIGHBOR_OFFSETS.every(([dx, dz]) => getChunk(chunk.chunkX + dx, chunk.chunkZ + dz));
+}
+
+/**
+ * 새 청크가 생기면, 옆 청크 중 "옆이 비어 있던 채로 그린" 것이 이제 다 채워졌는지 보고 다시 그리기 목록에 넣는다.
+ * NOTE: 옆 청크가 생길 때마다 다시 그리면 청크 하나를 최대 9번 그린다. 다 채워졌을 때 한 번만 다시 그린다
+ */
+function queueNeighborRemesh(chunkX, chunkZ) {
+  for (const [dx, dz] of NEIGHBOR_OFFSETS) {
+    const neighborChunk = getChunk(chunkX + dx, chunkZ + dz);
+    if (!neighborChunk || !neighborChunk.hasMissingNeighbor) continue;
+    if (hasAllNeighbors(neighborChunk)) remeshQueue.set(getChunkKey(chunkX + dx, chunkZ + dz), neighborChunk);
   }
 }
 
 function applyChangedBlocks(chunk) {
   for (const [key, blockType] of state.changedBlocks) {
-    const { x, z } = parseBlockKey(key);
+    const { x, y, z } = parseBlockKey(key);
     if (blockToChunkCoord(x) !== chunk.chunkX || blockToChunkCoord(z) !== chunk.chunkZ) continue;
-    if (blockType === null) {
-      chunk.blockTypeByKey.delete(key);
-    } else {
-      chunk.blockTypeByKey.set(key, blockType);
-    }
+    setChunkBlock(chunk, x, y, z, blockType);
   }
 }
 
@@ -188,7 +234,7 @@ function applyChangedBlocks(chunk) {
  * 청크 생성: 자연 지형(바이옴·동굴·광석) → 물 → 나무 → 플레이어 변경 적용 → 메시.
  */
 function createChunk(chunkX, chunkZ) {
-  const chunk = { chunkX, chunkZ, blockTypeByKey: new Map(), meshes: [] };
+  const chunk = createChunkData(chunkX, chunkZ);
   const startX = chunkX * CONFIG.CHUNK_SIZE;
   const startZ = chunkZ * CONFIG.CHUNK_SIZE;
 
@@ -199,9 +245,10 @@ function createChunk(chunkX, chunkZ) {
   }
   addChunkTrees(chunk, startX, startZ);
   applyChangedBlocks(chunk);
-  // NOTE: 맵에 먼저 등록해야 메시를 만들 때 getBlockType 이 이 청크를 찾는다
+  // NOTE: 맵에 먼저 등록해야 옆 청크를 다시 그릴 때 이 청크를 찾는다
   state.loadedChunks.set(getChunkKey(chunkX, chunkZ), chunk);
   buildChunkMeshes(chunk);
+  queueNeighborRemesh(chunkX, chunkZ);
 }
 
 /**
@@ -218,88 +265,154 @@ function getMissingChunks(centerX, centerZ, renderDistance) {
   return missingChunks.sort((a, b) => a.distance - b.distance);
 }
 
+/**
+ * 렌더 거리 + 여유분보다 먼 청크를 지운다.
+ * NOTE: 경계에서 앞뒤로 움직일 때 같은 청크를 지웠다 만들었다 반복하지 않도록 여유분을 둔다
+ */
 function removeFarChunks(centerX, centerZ, renderDistance) {
+  const unloadDistance = renderDistance + CONFIG.CHUNK_UNLOAD_MARGIN;
   for (const [chunkKey, chunk] of state.loadedChunks) {
-    const isFar = Math.abs(chunk.chunkX - centerX) > renderDistance
-      || Math.abs(chunk.chunkZ - centerZ) > renderDistance;
+    const isFar = Math.abs(chunk.chunkX - centerX) > unloadDistance
+      || Math.abs(chunk.chunkZ - centerZ) > unloadDistance;
     if (!isFar) continue;
     removeChunkMeshes(chunk);
     state.loadedChunks.delete(chunkKey);
+    remeshQueue.delete(chunkKey);
+  }
+}
+
+function getPlayerChunkCoord() {
+  const { position } = state.player;
+  return {
+    centerX: blockToChunkCoord(worldToBlockCoord(position.x)),
+    centerZ: blockToChunkCoord(worldToBlockCoord(position.z)),
+  };
+}
+
+/**
+ * 시간이 남는 동안 다시 그릴 청크를 먼저 그리고, 가까운 청크부터 새로 만든다.
+ * PERF: 청크 생성은 몇 ms 걸린다. 개수가 아니라 시간으로 끊어야 느린 컴퓨터에서도 프레임이 끊기지 않는다
+ */
+function buildChunksWithinBudget(centerX, centerZ, loadDistance, budgetMs) {
+  const deadline = performance.now() + budgetMs;
+  // 다시 그리기를 먼저 한다: 블록을 놓은 뒤 옆 청크 빛이 늦게 바뀌면 어색하다
+  for (const [chunkKey, chunk] of remeshQueue) {
+    if (performance.now() >= deadline) return;
+    remeshQueue.delete(chunkKey);
+    buildChunkMeshes(chunk);
+  }
+  for (const missingChunk of getMissingChunks(centerX, centerZ, loadDistance)) {
+    if (performance.now() >= deadline) return;
+    createChunk(missingChunk.chunkX, missingChunk.chunkZ);
   }
 }
 
 /**
- * 플레이어 주변 청크를 최대 maxCreateCount 개 만들고, 먼 청크를 지운다.
+ * 플레이어 주변 청크를 budgetMs 동안 만들고, 먼 청크를 지운다.
+ * @param {number} budgetMs - 이번 프레임에 청크 생성에 쓸 시간. 0 이면 지우기만 한다
  */
-export function updateChunks(maxCreateCount) {
-  const { position } = state.player;
-  const centerX = blockToChunkCoord(worldToBlockCoord(position.x));
-  const centerZ = blockToChunkCoord(worldToBlockCoord(position.z));
+export function updateChunks(budgetMs) {
+  const { centerX, centerZ } = getPlayerChunkCoord();
   const { renderDistance } = state.settings;
-
-  const missingChunks = getMissingChunks(centerX, centerZ, renderDistance);
-  const createCount = Math.min(maxCreateCount, missingChunks.length);
-  for (let i = 0; i < createCount; i++) {
-    createChunk(missingChunks[i].chunkX, missingChunks[i].chunkZ);
-  }
+  if (budgetMs > 0) buildChunksWithinBudget(centerX, centerZ, renderDistance, budgetMs);
   removeFarChunks(centerX, centerZ, renderDistance);
 }
 
-/** 시작·재시작 때 렌더 거리 안 청크를 한 번에 만든다 (발밑 땅이 없으면 안 되므로). */
+/**
+ * 시작·재시작 때 발밑 주변 청크만 한 번에 만든다 (발밑 땅이 없으면 안 되므로).
+ * 나머지는 updateChunks 가 프레임마다 나눠 만든다. 한꺼번에 만들면 렌더 거리 12 에서 몇 초 멈춘다
+ */
 export function loadAllNearbyChunks() {
-  updateChunks(Infinity);
+  const { centerX, centerZ } = getPlayerChunkCoord();
+  const loadDistance = Math.min(CONFIG.SPAWN_LOAD_DISTANCE, state.settings.renderDistance);
+  buildChunksWithinBudget(centerX, centerZ, loadDistance, Infinity);
+}
+
+/** 주변 8청크를 나중에 다시 그리도록 줄 세운다 (빛은 15칸까지 퍼지므로). */
+function queueNeighborChunksRemesh(chunk, exceptChunks) {
+  for (const [dx, dz] of NEIGHBOR_OFFSETS) {
+    const neighborChunk = getChunk(chunk.chunkX + dx, chunk.chunkZ + dz);
+    if (neighborChunk && !exceptChunks.has(neighborChunk)) {
+      remeshQueue.set(getChunkKey(neighborChunk.chunkX, neighborChunk.chunkZ), neighborChunk);
+    }
+  }
+}
+
+/** 블록 데이터만 바꾸고 변경 기록에 남긴다. 바꿨으면 그 청크, 못 바꿨으면 null. */
+function writeBlock(position, blockType) {
+  const { x, y, z } = position;
+  const chunk = getChunkAtBlock(x, z);
+  if (!chunk || y < 0 || y >= WORLD_HEIGHT) return null;
+  setChunkBlock(chunk, x, y, z, blockType);
+  state.changedBlocks.set(getBlockKey(x, y, z), blockType);
+  queueFluidUpdateAround(position);
+  return chunk;
 }
 
 /**
- * 블록을 바꾸고(null 이면 파괴) 저장한다. 경계 블록이면 옆 청크도 다시 그린다.
+ * 물이 흘러 바뀐 블록. 한 번에 여러 칸이 바뀌므로 바로 저장·다시 그리지 않고,
+ * 다시 그리기는 줄에 세우고 저장은 자동 저장에 맡긴다.
+ * PERF: setBlock 처럼 칸마다 5청크를 바로 다시 그리면 물이 퍼질 때 프레임이 크게 끊긴다
  */
-export function setBlock(position, blockType) {
-  const { x, y, z } = position;
-  const chunk = getChunkAtBlock(x, z);
+export function setFluidBlock(position, blockType) {
+  const chunk = writeBlock(position, blockType);
   if (!chunk) return;
-  const key = getBlockKey(x, y, z);
-
-  if (blockType === null) {
-    chunk.blockTypeByKey.delete(key);
-  } else {
-    chunk.blockTypeByKey.set(key, blockType);
-  }
-  state.changedBlocks.set(key, blockType);
-  saveGame();
-
-  // 옆 청크의 블록 면이 새로 드러나거나 가려질 수 있다
-  const affectedChunks = new Set();
-  for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    const neighborChunk = getChunkAtBlock(x + dx, z + dz);
-    if (neighborChunk) affectedChunks.add(neighborChunk);
-  }
-  affectedChunks.forEach(buildChunkMeshes);
+  remeshQueue.set(getChunkKey(chunk.chunkX, chunk.chunkZ), chunk);
+  queueNeighborChunksRemesh(chunk, new Set([chunk]));
+  markSaveDirty();
 }
 
-/** 손에 든 블록을 그릴 때 쓰는 공유 재질. */
+/**
+ * 블록을 바꾸고(null 이면 파괴) 저장 대기로 표시한다. 빛이 바뀔 수 있는 주변 청크도 다시 그린다.
+ */
+export function setBlock(position, blockType) {
+  const { x, z } = position;
+  const chunk = writeBlock(position, blockType);
+  if (!chunk) return;
+  // PERF: 바로 저장하지 않고 표시만 한다. main.js 가 몇 초마다 묶어서 저장한다 (storage.js markSaveDirty)
+  markSaveDirty();
+
+  // 이 청크와, 맞닿은 면이 바뀌는 옆 청크는 바로 다시 그린다 (안 그러면 한 프레임 구멍이 보인다)
+  const immediateChunks = new Set([chunk]);
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const neighborChunk = getChunkAtBlock(x + dx, z + dz);
+    if (neighborChunk) immediateChunks.add(neighborChunk);
+  }
+  immediateChunks.forEach(buildChunkMeshes);
+  // 나머지 주변 청크는 다음 프레임들에 나눠 다시 그린다
+  queueNeighborChunksRemesh(chunk, immediateChunks);
+}
+
+/** 손에 든 블록·떨어진 아이템을 그릴 때 쓰는 공유 재질. */
 export function getBlockMaterials(blockType) {
   return blockMaterialsByType[blockType];
 }
 
 /**
- * 격자를 한 칸씩 따라가며 처음 만나는 단단한 블록을 찾는다 (Amanatides–Woo DDA).
- * PERF: Three.js Raycaster 로 InstancedMesh 수만 개를 검사하면 매 프레임 쓰기엔 느리다.
+ * 격자를 한 칸씩 따라가며 처음 만나는 블록(물 제외)을 찾는다 (Amanatides–Woo DDA).
+ * PERF: Three.js Raycaster 로 청크 메시의 삼각형 수만 개를 검사하면 매 프레임 쓰기엔 느리다.
  *       격자 걷기는 사거리 5칸이면 많아야 15칸만 확인한다.
  * @param {THREE.Vector3} origin - 시작점 (카메라)
  * @param {THREE.Vector3} direction - 길이 1 방향
  * @param {number} maxDistance - 최대 거리
  * @returns {{block: object, normal: object, distance: number}|null} normal 은 맞은 면의 바깥 방향
  */
+// PERF: 조준은 매 프레임 한다. 격자 걷기용 객체를 매번 만들지 않고 덮어쓴다 (돌려주는 결과만 새로 만든다)
+const rayPosition = { x: 0, y: 0, z: 0 };
+const rayStep = { x: 0, y: 0, z: 0 };
+const rayDelta = { x: 0, y: 0, z: 0 };
+const rayMax = { x: 0, y: 0, z: 0 };
+const RAY_AXES = ['x', 'y', 'z'];
+
 export function raycastBlocks(origin, direction, maxDistance) {
-  const position = {
-    x: worldToBlockCoord(origin.x),
-    y: worldToBlockCoord(origin.y),
-    z: worldToBlockCoord(origin.z),
-  };
-  const step = {};
-  const tDelta = {};
-  const tMax = {};
-  for (const axis of ['x', 'y', 'z']) {
+  const position = rayPosition;
+  const step = rayStep;
+  const tDelta = rayDelta;
+  const tMax = rayMax;
+  position.x = worldToBlockCoord(origin.x);
+  position.y = worldToBlockCoord(origin.y);
+  position.z = worldToBlockCoord(origin.z);
+  for (const axis of RAY_AXES) {
     step[axis] = Math.sign(direction[axis]);
     if (step[axis] === 0) {
       tDelta[axis] = Infinity;
@@ -320,7 +433,7 @@ export function raycastBlocks(origin, direction, maxDistance) {
     if (distance > maxDistance) return null;
     position[axis] += step[axis];
     tMax[axis] += tDelta[axis];
-    if (isSolidBlock(position.x, position.y, position.z)) {
+    if (isTargetBlock(position.x, position.y, position.z)) {
       const normal = { x: 0, y: 0, z: 0 };
       normal[axis] = -step[axis];
       return { block: { ...position }, normal, distance };
@@ -335,4 +448,5 @@ export function resetWorld() {
   state.changedBlocks.clear();
   for (const chunk of state.loadedChunks.values()) removeChunkMeshes(chunk);
   state.loadedChunks.clear();
+  remeshQueue.clear();
 }

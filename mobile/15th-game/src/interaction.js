@@ -1,19 +1,24 @@
 /**
  * interaction.js
  * 역할: 조준(블록·좀비 중 가까운 것), 조준 블록 테두리, 좌클릭 유지 채굴(금 가는 효과),
- *       도구 속도·등급·내구도, 부순 블록은 떨어진 아이템으로, 좀비 공격, 우클릭 설치·제작대 열기.
+ *       도구 속도·등급·내구도, 부순 블록은 떨어진 아이템으로, 좀비·양 공격,
+ *       우클릭: 제작대·상자·화로 열기, 침대 쓰기, 음식 먹기, 블록 설치.
  */
 import * as THREE from 'three';
 import { CONFIG, BLOCK_TYPES, MOUSE_BUTTON } from './config.js';
 import { state } from './state.js';
 import { scene, camera } from './scene.js';
-import { getBlockType, getBlockKey, setBlock, raycastBlocks } from './world.js';
+import { getBlockType, getBlockKey, setBlock, raycastBlocks, isSolidBlock } from './world.js';
 import { getZombieMeshes, hitZombie, spawnParticles } from './entity.js';
+import { getAnimalMeshes, hitAnimal } from './animals.js';
 import { isOverlappingPlayer, isSneaking } from './player.js';
 import { getSelectedBlockType, getSelectedItemType, useSelectedItem, wearSelectedTool } from './inventory.js';
 import { getToolInfo } from './items.js';
 import { spawnDrop } from './drops.js';
 import { openInventoryScreen } from './inventory-screen.js';
+import { getContainerKind, getOrCreateContainer, removeContainer } from './containers.js';
+import { isFluidType } from './chunk-data.js';
+import { eatSelectedFood, isFoodItem, useBed } from './survival.js';
 import { swingHand, isHandSwinging } from './hand.js';
 import { playSound } from './sound.js';
 import { renderHotbar } from './ui.js';
@@ -87,8 +92,8 @@ scene.add(crackMesh);
 
 // ===== 조준 =====
 /**
- * 조준 대상. 좀비면 { zombie }, 블록이면 { block, placeAt }, 없으면 null.
- * 좀비 검사는 블록까지의 거리 안에서만 해 벽 뒤 좀비를 때리지 않게 한다.
+ * 조준 대상. 좀비면 { zombie }, 양이면 { animal }, 블록이면 { block, placeAt }, 없으면 null.
+ * 생물 검사는 블록까지의 거리 안에서만 해 벽 뒤 생물을 때리지 않게 한다.
  */
 function findAimTarget() {
   camera.getWorldDirection(aimDirection);
@@ -96,13 +101,33 @@ function findAimTarget() {
 
   raycaster.set(camera.position, aimDirection);
   raycaster.far = blockHit ? blockHit.distance : CONFIG.REACH_DISTANCE;
-  const zombieHits = raycaster.intersectObjects(getZombieMeshes(), true);
-  if (zombieHits.length > 0) return { zombie: zombieHits[0].object.userData.zombie };
+  const creatureTarget = findNearestCreature();
+  if (creatureTarget) return creatureTarget;
 
   if (!blockHit) return null;
   const { block, normal } = blockHit;
   const placeAt = { x: block.x + normal.x, y: block.y + normal.y, z: block.z + normal.z };
   return { block, placeAt };
+}
+
+/**
+ * 좀비와 양 중 조준선에 먼저 닿는(더 가까운) 생물. raycaster 를 미리 맞춰 두고 부른다.
+ * NOTE: 두 목록을 따로 검사해 거리를 비교한다. 좀비를 먼저 확인하면 좀비 앞의 양을 때려도 뒤의 좀비가 맞는다
+ */
+// PERF: 레이캐스트 결과 배열을 매 프레임 새로 만들지 않고 비워서 다시 쓴다
+const zombieIntersections = [];
+const animalIntersections = [];
+
+function findNearestCreature() {
+  zombieIntersections.length = 0;
+  animalIntersections.length = 0;
+  const zombieHit = raycaster.intersectObjects(getZombieMeshes(), true, zombieIntersections)[0];
+  const animalHit = raycaster.intersectObjects(getAnimalMeshes(), true, animalIntersections)[0];
+  if (zombieHit && (!animalHit || zombieHit.distance <= animalHit.distance)) {
+    return { zombie: zombieHit.object.userData.zombie };
+  }
+  if (animalHit) return { animal: animalHit.object.userData.animal };
+  return null;
 }
 
 function updateOutline(target) {
@@ -144,12 +169,30 @@ function getMiningRatePerSec(blockType) {
 function breakBlock(position) {
   const blockType = getBlockType(position.x, position.y, position.z);
   if (blockType === null) return;
-  const dropType = canHarvest(blockType) ? BLOCK_TYPES[blockType].drop : null;
-  setBlock(position, null);
-  spawnParticles(position, BLOCK_TYPES[blockType].color);
+  removeBlockWithDrop(position, blockType);
   playSound('break');
-  if (dropType) spawnDrop({ itemType: dropType, count: 1 }, position);
   useTool();
+  // 받침이 사라진 횃불은 함께 떨어진다
+  const abovePosition = { x: position.x, y: position.y + 1, z: position.z };
+  const aboveType = getBlockType(abovePosition.x, abovePosition.y, abovePosition.z);
+  if (aboveType && BLOCK_TYPES[aboveType].shape === 'torch') removeBlockWithDrop(abovePosition, aboveType);
+}
+
+/**
+ * 블록을 없애고 나올 것을 떨어뜨린다: 블록 아이템, 확률로 나오는 덤(사과), 상자·화로 내용물.
+ */
+function removeBlockWithDrop(position, blockType) {
+  const info = BLOCK_TYPES[blockType];
+  const dropType = canHarvest(blockType) ? info.drop : null;
+  setBlock(position, null);
+  spawnParticles(position, info.color);
+  if (dropType) spawnDrop({ itemType: dropType, count: 1 }, position);
+  if (info.bonusDrop && Math.random() < info.bonusDrop.chance) {
+    spawnDrop({ itemType: info.bonusDrop.itemType, count: 1 }, position);
+  }
+  // 보관함을 부수면 안의 물건이 쏟아진다 (도구로 캐지 못해도 내용물은 잃지 않게)
+  const blockKey = getBlockKey(position.x, position.y, position.z);
+  for (const item of removeContainer(blockKey)) spawnDrop(item, position);
 }
 
 /** 도구를 한 번 쓴다. 부서지면 소리를 낸다. */
@@ -202,8 +245,11 @@ function placeBlock(position) {
   if (position.y > CONFIG.MAX_BUILD_HEIGHT) return;
   // 빈칸과 물칸에만 놓을 수 있다 (물은 블록으로 대체된다)
   const existingType = getBlockType(position.x, position.y, position.z);
-  if (existingType !== null && existingType !== 'water') return;
-  if (isOverlappingPlayer(position)) return;
+  if (existingType !== null && !isFluidType(existingType)) return;
+  // 횃불은 단단한 블록 위에만 선다
+  const isTorch = BLOCK_TYPES[blockType].shape === 'torch';
+  if (isTorch && !isSolidBlock(position.x, position.y - 1, position.z)) return;
+  if (!BLOCK_TYPES[blockType].isPassable && isOverlappingPlayer(position)) return;
   setBlock(position, blockType);
   useSelectedItem();
   renderHotbar();
@@ -211,12 +257,15 @@ function placeBlock(position) {
   playSound('place');
 }
 
-function attackZombie(zombie) {
+/** 좀비·양 공통 공격. 쿨다운 중이면 무시하고, 도구를 쓰면 내구도가 닳는다. */
+function attackCreature(target) {
   if (state.attackCooldownSec > 0) return;
   state.attackCooldownSec = CONFIG.ATTACK_COOLDOWN_SECONDS;
   swingHand();
   const tool = getToolInfo(getSelectedItemType());
-  hitZombie(zombie, tool ? tool.attackDamage : CONFIG.HAND_ATTACK_DAMAGE);
+  const damage = tool ? tool.attackDamage : CONFIG.HAND_ATTACK_DAMAGE;
+  if (target.zombie) hitZombie(target.zombie, damage);
+  else hitAnimal(target.animal, damage);
   if (tool) useTool();
 }
 
@@ -237,7 +286,7 @@ export function hideInteractionMarkers() {
 }
 
 /**
- * 좌클릭: 좀비면 공격, 아니면 누르고 있는 동안 채굴. 우클릭: 블록 설치.
+ * 좌클릭: 좀비·양이면 공격, 아니면 누르고 있는 동안 채굴. 우클릭: 블록 설치.
  */
 export function handleMouseDown(event) {
   // 메뉴를 누른 클릭이 게임 조작으로 이어지지 않게 한다
@@ -246,20 +295,48 @@ export function handleMouseDown(event) {
 
   if (event.button === MOUSE_BUTTON.LEFT) {
     state.isLeftMouseDown = true;
-    if (target && target.zombie) attackZombie(target.zombie);
+    if (target && (target.zombie || target.animal)) attackCreature(target);
     else swingHand();
   }
-  if (event.button === MOUSE_BUTTON.RIGHT && target && target.block) {
-    const { block } = target;
-    // 웅크리고 있으면 제작대 옆에도 블록을 놓을 수 있게 한다 (장르 관례)
-    const isTable = getBlockType(block.x, block.y, block.z) === 'crafting_table';
-    if (isTable && !isSneaking()) {
-      state.isLeftMouseDown = false;
-      openInventoryScreen({ isFromTable: true });
-      return;
-    }
-    placeBlock(target.placeAt);
+  if (event.button === MOUSE_BUTTON.RIGHT) handleRightClick(target);
+}
+
+/**
+ * 쓸 수 있는 블록(제작대·상자·화로·침대)을 우클릭했으면 쓰고 true.
+ * 웅크리고 있으면 쓰지 않는다: 그 옆에도 블록을 놓을 수 있게 (장르 관례)
+ */
+function useTargetBlock(block) {
+  if (isSneaking()) return false;
+  const blockType = getBlockType(block.x, block.y, block.z);
+  const containerKind = getContainerKind(blockType);
+  if (blockType === 'crafting_table') {
+    state.isLeftMouseDown = false;
+    openInventoryScreen({ isFromTable: true });
+    return true;
   }
+  if (containerKind) {
+    state.isLeftMouseDown = false;
+    const container = getOrCreateContainer(getBlockKey(block.x, block.y, block.z), containerKind);
+    playSound('containerOpen');
+    openInventoryScreen({ container, containerName: BLOCK_TYPES[blockType].name });
+    return true;
+  }
+  if (blockType === 'bed') {
+    useBed(block);
+    return true;
+  }
+  return false;
+}
+
+/** 우클릭 순서: 블록 쓰기 → 음식 먹기 → 블록 설치. */
+function handleRightClick(target) {
+  const block = target && target.block;
+  if (block && useTargetBlock(block)) return;
+  if (isFoodItem(getSelectedItemType())) {
+    if (eatSelectedFood()) swingHand();
+    return;
+  }
+  if (block) placeBlock(target.placeAt);
 }
 
 export function handleMouseUp(event) {

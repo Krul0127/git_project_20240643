@@ -14,15 +14,19 @@ import {
 import { updateChunks, loadAllNearbyChunks, resetWorld, setWorldSeed } from './world.js';
 import { spawnPlayer, updatePlayer, updateCameraPosition, handleForwardKeyDown } from './player.js';
 import { updateZombies, updateZombieSpawning, updateParticles, resetZombies, clearParticles } from './entity.js';
+import { updateAnimals, updateAnimalSpawning, clearAnimals } from './animals.js';
 import { handleMouseDown, handleMouseUp, updateInteraction, hideInteractionMarkers } from './interaction.js';
 import { updateHand, renderHand, resizeHand } from './hand.js';
 import { updateClouds } from './clouds.js';
 import { updateDrops, clearDrops } from './drops.js';
-import { openInventoryScreen, closeInventoryScreen } from './inventory-screen.js';
+import { openInventoryScreen, closeInventoryScreen, updateOpenContainerView } from './inventory-screen.js';
+import { updateFurnaces } from './containers.js';
+import { updateHunger } from './survival.js';
+import { updateFluids, clearFluidUpdates } from './fluids.js';
 import { initSound, setVolume } from './sound.js';
-import { saveGame, loadGame, clearSave } from './storage.js';
+import { saveGame, saveGameIfDirty, markSaveDirty, loadGame, clearSave } from './storage.js';
 import {
-  updateHealthBar, updateScore, updateTimeDisplay, selectInventorySlot, setWaterOverlay, renderHotbar,
+  updateHealthBar, updateHungerBar, updateScore, updateTimeDisplay, selectInventorySlot, setWaterOverlay, renderHotbar,
   showMenu, hideMenu, hideGameOver, initSettingsControls, updateSeedDisplay,
 } from './ui.js';
 
@@ -33,6 +37,7 @@ const MAX_RANDOM_SEED = 1_000_000_000;
 /** HUD 를 state 와 맞춘다. */
 function refreshHud() {
   updateHealthBar();
+  updateHungerBar();
   updateScore();
   updateTimeDisplay(isNightTime());
   selectInventorySlot(state.selectedSlotIndex);
@@ -41,13 +46,15 @@ function refreshHud() {
 }
 
 /**
- * 새로고침 없이 한 판을 처음 상태로 되돌린다. 월드 블록과 설정은 유지한다.
+ * 새로고침 없이 한 판을 처음 상태로 되돌린다. 월드 블록·상자·설정은 유지한다.
+ * @param {{isRespawn?: boolean}} options - 죽은 뒤 부활이면 시간은 그대로 흐르고,
+ *        쓰러진 자리에 떨어진 아이템도 남겨 둔다 (주우러 돌아갈 수 있게)
  */
-function resetGameState() {
+function resetGameState({ isRespawn = false } = {}) {
   closeInventoryScreen();
-  resetRunState();
+  resetRunState({ isRespawn });
   clearParticles();
-  clearDrops();
+  if (!isRespawn) clearDrops();
   spawnPlayer();
   applyDayNightLighting();
   resetZombies();
@@ -62,6 +69,10 @@ function resetGameState() {
 function resetWorldAndGame() {
   clearSave();
   resetWorld();
+  clearFluidUpdates();
+  clearAnimals();
+  state.containers.clear();
+  state.spawnPoint = null;
   resetGameState();
 }
 
@@ -115,7 +126,8 @@ function handleKeyDown(event) {
   const slotIndex = INVENTORY_KEY_CODES.indexOf(event.code);
   if (slotIndex !== -1) {
     selectInventorySlot(slotIndex);
-    saveGame();
+    // PERF: 숫자키를 연달아 눌러도 매번 저장하지 않는다
+    markSaveDirty();
   }
 }
 
@@ -132,7 +144,7 @@ function handleWheel(event) {
 function bindInputEvents() {
   document.getElementById('resume-button').addEventListener('click', startPlaying);
   document.getElementById('restart-button').addEventListener('click', () => {
-    resetGameState();
+    resetGameState({ isRespawn: true });
     startPlaying();
   });
 
@@ -175,6 +187,10 @@ function bindInputEvents() {
   });
   // 탭을 닫거나 다른 곳으로 이동할 때 마지막 위치를 남긴다
   window.addEventListener('pagehide', saveGame);
+  // 모바일·탭 전환은 pagehide 없이 그대로 종료될 수 있어, 숨겨지는 순간 대기 중인 저장을 마친다
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) saveGameIfDirty();
+  });
 
   initSettingsControls({
     onSensitivityChange: () => { applyMouseSensitivity(); saveGame(); },
@@ -186,24 +202,41 @@ function bindInputEvents() {
 // ===== 게임 루프 =====
 const clock = new THREE.Clock();
 
+/**
+ * 위치·체력은 SAVE_INTERVAL_SECONDS 마다, 블록 변경 등 저장 대기 표시는 SAVE_DEBOUNCE_SECONDS 마다 저장한다.
+ * PERF: 저장 한 번이 수십 ms 일 수 있어 변경마다가 아니라 주기마다 한 번으로 묶는다
+ */
 function updateAutosave(dt) {
   state.autosaveTimerSec += dt;
-  if (state.autosaveTimerSec < CONFIG.SAVE_INTERVAL_SECONDS) return;
-  state.autosaveTimerSec = 0;
-  saveGame();
+  state.saveFlushTimerSec += dt;
+  if (state.autosaveTimerSec >= CONFIG.SAVE_INTERVAL_SECONDS) {
+    state.autosaveTimerSec = 0;
+    state.saveFlushTimerSec = 0;
+    saveGame();
+    return;
+  }
+  if (state.saveFlushTimerSec < CONFIG.SAVE_DEBOUNCE_SECONDS) return;
+  state.saveFlushTimerSec = 0;
+  saveGameIfDirty();
 }
 
 function updateGame(dt) {
   updateDayNight(dt);
   updateTimeDisplay(isNightTime());
   updatePlayer(dt);
+  updateHunger(dt);
   updateInteraction(dt);
   updateHand(dt);
   updateClouds(dt);
   updateZombies(dt);
   updateZombieSpawning(dt);
+  updateAnimals(dt);
+  updateAnimalSpawning(dt);
   updateParticles(dt);
   updateDrops(dt);
+  updateFurnaces(dt);
+  updateFluids(dt);
+  updateOpenContainerView();
   updateAutosave(dt);
   // 인벤토리를 연 채 좀비에게 죽으면 게임 오버 화면이 가려지지 않게 닫는다
   if (state.isGameOver) closeInventoryScreen();
@@ -214,7 +247,7 @@ function animate() {
   const dt = Math.min(clock.getDelta(), CONFIG.MAX_DELTA_SEC);
 
   // 청크는 일시정지 중에도 갱신한다: 메뉴에서 렌더 거리를 바꾸면 바로 보이게
-  updateChunks(CONFIG.CHUNKS_CREATED_PER_FRAME);
+  updateChunks(CONFIG.CHUNK_BUILD_BUDGET_MS);
   // 인벤토리를 열어도 세상은 멈추지 않는다 (장르 관례). 일시정지 메뉴에서만 멈춘다
   const isWorldRunning = state.isPlaying || state.isInventoryOpen;
   if (isWorldRunning && !state.isGameOver) updateGame(dt);

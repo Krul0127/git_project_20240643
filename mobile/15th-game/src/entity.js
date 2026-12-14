@@ -1,6 +1,6 @@
 /**
  * entity.js
- * 역할: 좀비(생성·추격·피격·처치·낮밤 마릿수)와 파괴 파편.
+ * 역할: 좀비(생성·추격·피격·처치·낮밤 마릿수)와 파괴 파편. 길찾기는 mob-movement.js.
  */
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
@@ -8,6 +8,7 @@ import { state } from './state.js';
 import { scene, isNightTime } from './scene.js';
 import { getGroundY, isChunkLoadedAt, worldToBlockCoord } from './world.js';
 import { moveBody } from './physics.js';
+import { createMovementState, steerAroundObstacles, applyBuoyancy } from './mob-movement.js';
 import { damagePlayer } from './player.js';
 import { playSound } from './sound.js';
 import { updateScore } from './ui.js';
@@ -78,6 +79,8 @@ const zombieEyeGeometry = new THREE.BoxGeometry(0.1, 0.08, 0.02);
 // Basic 재질은 조명과 무관하게 밝아서 밤에 눈만 빛나 보인다
 const zombieEyeMaterial = new THREE.MeshBasicMaterial({ color: 0xff3030 });
 const HIT_FLASH_COLOR = 0xff0000;
+// PERF: 처치·넉백 계산용 공용 벡터 (값을 바로 쓰고 보관하지 않는다)
+const scratchVector = new THREE.Vector3();
 const NO_FLASH_COLOR = 0x000000;
 
 /**
@@ -118,6 +121,7 @@ function placeZombieNearPlayer(zombie) {
   const z = worldToBlockCoord(position.z + Math.sin(angle) * distance);
   zombie.position.set(x, getGroundY(x, z) + 1, z);
   zombie.velocity.set(0, 0, 0);
+  zombie.detourTimerSec = 0;
   zombie.mesh.position.copy(zombie.position);
 }
 
@@ -134,6 +138,7 @@ function spawnZombie() {
     flashTimerSec: 0,
     materials: [],
     mesh: null,
+    ...createMovementState(),
   };
   zombie.mesh = createZombieMesh(zombie);
   scene.add(zombie.mesh);
@@ -173,13 +178,20 @@ export function updateZombieSpawning(dt) {
   state.zombieSpawnTimerSec = CONFIG.ZOMBIE_SPAWN_INTERVAL_SECONDS;
 }
 
+// PERF: 조준할 때 매 프레임 부르므로 배열을 새로 만들지 않고 다시 채운다
+const zombieMeshes = [];
+
+/** 좀비 메시 목록. 공용 배열이라 받은 자리에서 바로 쓴다. */
 export function getZombieMeshes() {
-  return state.zombies.map((zombie) => zombie.mesh);
+  zombieMeshes.length = 0;
+  for (const zombie of state.zombies) zombieMeshes.push(zombie.mesh);
+  return zombieMeshes;
 }
 
 // ===== 전투 =====
 function killZombie(zombie) {
-  const center = zombie.position.clone();
+  // PERF: 공용 벡터에 담는다 (spawnParticles 는 값만 읽는다)
+  const center = scratchVector.copy(zombie.position);
   center.y += zombie.height / 2;
   spawnParticles(center, ZOMBIE_PARTS.body.color);
   removeZombie(zombie);
@@ -200,7 +212,7 @@ export function hitZombie(zombie, damage) {
   playSound('zombieHit');
   zombie.flashTimerSec = CONFIG.ZOMBIE_FLASH_SECONDS;
 
-  const pushDirection = zombie.position.clone().sub(state.player.position);
+  const pushDirection = scratchVector.copy(zombie.position).sub(state.player.position);
   pushDirection.y = 0;
   // 완전히 겹쳐 방향이 없으면 길이 0 벡터를 정규화하지 않도록 기본 방향을 쓴다
   if (pushDirection.lengthSq() === 0) pushDirection.set(0, 0, 1);
@@ -217,7 +229,7 @@ function updateZombieFlash(zombie, dt) {
 }
 
 /**
- * 플레이어 쪽 수평 속도를 정한다. 넉백 중에는 밀려나는 속도를 유지한다.
+ * 플레이어 쪽으로 가되 턱·벽·낭떠러지에 맞춰 방향을 고친다. 넉백 중에는 밀려나는 속도를 유지한다.
  */
 function steerZombie(zombie, dx, dz, horizontalDistance, dt) {
   if (zombie.knockbackTimerSec > 0) {
@@ -225,11 +237,20 @@ function steerZombie(zombie, dx, dz, horizontalDistance, dt) {
     return;
   }
   const isCloseEnough = horizontalDistance < CONFIG.ZOMBIE_HIT_DISTANCE * CONFIG.ZOMBIE_STOP_DISTANCE_RATIO;
+  const moveDirection = isCloseEnough
+    ? null
+    : steerAroundObstacles(zombie, dx / horizontalDistance, dz / horizontalDistance, dt);
+  if (!moveDirection) {
+    zombie.velocity.x = 0;
+    zombie.velocity.z = 0;
+    zombie.mesh.rotation.y = Math.atan2(dx, dz);
+    return;
+  }
   const timeScale = isNightTime() ? 1 : CONFIG.ZOMBIE_DAY_SPEED_SCALE;
-  const speed = isCloseEnough ? 0 : CONFIG.ZOMBIE_SPEED * timeScale;
-  zombie.velocity.x = (dx / horizontalDistance) * speed;
-  zombie.velocity.z = (dz / horizontalDistance) * speed;
-  zombie.mesh.rotation.y = Math.atan2(dx, dz);
+  const speed = CONFIG.ZOMBIE_SPEED * timeScale;
+  zombie.velocity.x = moveDirection.x * speed;
+  zombie.velocity.z = moveDirection.z * speed;
+  zombie.mesh.rotation.y = Math.atan2(moveDirection.x, moveDirection.z);
 }
 
 function updateZombie(zombie, dt) {
@@ -246,10 +267,8 @@ function updateZombie(zombie, dt) {
   if (!isChunkLoadedAt(zombie.position)) return;
 
   steerZombie(zombie, dx, dz, horizontalDistance, dt);
-  const isBlocked = moveBody(zombie, dt);
-  // 1칸 턱에 막히면 점프해 넘는다. 물속에서는 떠오른다
-  if (isBlocked && zombie.isOnGround) zombie.velocity.y = CONFIG.JUMP_POWER;
-  if (isBlocked && zombie.isInWater) zombie.velocity.y = CONFIG.SWIM_UP_SPEED;
+  applyBuoyancy(zombie);
+  moveBody(zombie, dt);
   zombie.mesh.position.copy(zombie.position);
 
   const heightDifference = Math.abs(position.y - zombie.position.y);

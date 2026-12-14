@@ -1,15 +1,19 @@
 /**
  * player.js
- * 역할: 플레이어 생성 위치, WASD 이동, 점프·수영, 피해·자연 회복, 카메라 위치.
+ * 역할: 플레이어 생성 위치(침대 또는 원점), WASD 이동, 점프·수영, 피해·자연 회복·사망, 카메라 위치.
  */
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { state } from './state.js';
 import { camera } from './scene.js';
-import { getGroundY, isChunkLoadedAt, isWaterBlock, worldToBlockCoord, loadAllNearbyChunks } from './world.js';
+import {
+  getGroundY, getBlockType, isChunkLoadedAt, isWaterBlock, worldToBlockCoord, loadAllNearbyChunks,
+} from './world.js';
 import { moveBody, getBodyBlockRange, isBoxColliding } from './physics.js';
 import { playSound } from './sound.js';
-import { updateHealthBar, setWaterOverlay, showGameOver } from './ui.js';
+import { updateHealthBar, setWaterOverlay, showGameOver, showMessage } from './ui.js';
+import { canHealFromHunger, spendHungerForHealing, canSprintWithHunger } from './survival.js';
+import { dropAllInventory } from './drops.js';
 
 const player = state.player;
 const forwardDirection = new THREE.Vector3();
@@ -30,7 +34,8 @@ export function updateCameraPosition() {
  * NOTE: 장르 표준인 Ctrl 달리기는 Ctrl+W 가 브라우저 탭을 닫아 버려 쓰지 않는다.
  */
 export function handleForwardKeyDown(nowSec) {
-  if (nowSec - state.lastForwardTapSec < CONFIG.SPRINT_DOUBLE_TAP_SECONDS) state.isSprinting = true;
+  const isDoubleTap = nowSec - state.lastForwardTapSec < CONFIG.SPRINT_DOUBLE_TAP_SECONDS;
+  if (isDoubleTap && canSprintWithHunger()) state.isSprinting = true;
   state.lastForwardTapSec = nowSec;
 }
 
@@ -40,9 +45,15 @@ function getMoveSpeed() {
   return CONFIG.PLAYER_SPEED;
 }
 
+// PERF: 웅크리기 낙하 방지가 매 프레임 여러 번 검사하므로 위치 객체를 재사용한다
+const groundProbe = { x: 0, y: 0, z: 0 };
+
 /** 발 바로 아래에 디딜 블록이 있는가. */
 function hasGroundBelow(x, y, z) {
-  return isBoxColliding({ x, y: y - 0.05, z }, player.width, 0.05);
+  groundProbe.x = x;
+  groundProbe.y = y - 0.05;
+  groundProbe.z = z;
+  return isBoxColliding(groundProbe, player.width, 0.05);
 }
 
 /**
@@ -86,12 +97,28 @@ function updateFallDamage() {
 }
 
 /**
- * 원점 땅 위에서 떨어지며 시작한다. 발밑 청크를 먼저 만들어야 설치한 블록 위에 정확히 선다.
+ * 부활할 기둥. 침대가 있으면 침대 위, 없어졌으면 부활 지점을 지우고 원점.
+ * NOTE: 침대가 남아 있는지는 그 청크를 만든 뒤에야 알 수 있어 청크를 먼저 만든다
+ */
+function getSpawnColumn() {
+  const bed = state.spawnPoint;
+  if (!bed) return { x: 0, z: 0 };
+  player.position.set(bed.x, 0, bed.z);
+  loadAllNearbyChunks();
+  if (getBlockType(bed.x, bed.y, bed.z) === 'bed') return { x: bed.x, z: bed.z };
+  state.spawnPoint = null;
+  showMessage('침대가 없어져 처음 장소에서 부활합니다');
+  return { x: 0, z: 0 };
+}
+
+/**
+ * 부활 기둥의 땅 위에서 떨어지며 시작한다. 발밑 청크를 먼저 만들어야 설치한 블록 위에 정확히 선다.
  */
 export function spawnPlayer() {
-  player.position.set(0, 0, 0);
+  const { x, z } = getSpawnColumn();
+  player.position.set(x, 0, z);
   loadAllNearbyChunks();
-  player.position.y = getGroundY(0, 0) + CONFIG.SPAWN_HEIGHT_ABOVE_GROUND;
+  player.position.y = getGroundY(x, z) + CONFIG.SPAWN_HEIGHT_ABOVE_GROUND;
   player.velocity.set(0, 0, 0);
   // 죽기 직전의 공중 높이가 남아 있으면 부활하자마자 낙하 피해를 입는다
   state.fallStartY = null;
@@ -114,8 +141,8 @@ function applyMoveInput() {
   if (keys.has('KeyS')) moveDirection.sub(forwardDirection);
   if (keys.has('KeyD')) moveDirection.add(rightDirection);
   if (keys.has('KeyA')) moveDirection.sub(rightDirection);
-  // 달리기는 앞으로 가는 동안만 유지한다
-  if (!keys.has('KeyW') || isSneaking()) state.isSprinting = false;
+  // 달리기는 앞으로 가는 동안, 배가 너무 고프지 않을 때만 유지한다
+  if (!keys.has('KeyW') || isSneaking() || !canSprintWithHunger()) state.isSprinting = false;
   // 정규화하지 않으면 대각선 이동이 √2 배 빨라진다
   if (moveDirection.lengthSq() > 0) moveDirection.normalize().multiplyScalar(getMoveSpeed());
   player.velocity.x = moveDirection.x;
@@ -146,15 +173,26 @@ function updateStepSound(dt) {
 }
 
 /**
- * 마지막 피해 후 HEAL_DELAY_SECONDS 가 지나면 서서히 회복한다.
+ * 마지막 피해 후 HEAL_DELAY_SECONDS 가 지나고 배가 충분히 차 있으면 서서히 회복한다. 회복한 만큼 배고픔을 쓴다.
  */
 function updateHealing(dt) {
   state.invincibleTimerSec = Math.max(0, state.invincibleTimerSec - dt);
   state.secondsSinceDamage += dt;
   if (state.secondsSinceDamage < CONFIG.HEAL_DELAY_SECONDS) return;
-  if (state.health >= CONFIG.PLAYER_MAX_HEALTH) return;
-  state.health = Math.min(CONFIG.PLAYER_MAX_HEALTH, state.health + CONFIG.HEAL_PER_SECOND * dt);
+  if (state.health >= CONFIG.PLAYER_MAX_HEALTH || !canHealFromHunger()) return;
+  const healedAmount = Math.min(CONFIG.PLAYER_MAX_HEALTH - state.health, CONFIG.HEAL_PER_SECOND * dt);
+  state.health += healedAmount;
+  spendHungerForHealing(healedAmount);
   updateHealthBar();
+}
+
+/**
+ * 물속에서 벽(물가 턱)을 향해 헤엄치면 위로 밀어 올린다. 수면에서 허리가 물 밖으로 나오면 헤엄이 끊겨
+ * 1칸 턱도 못 오르기 때문이다 (장르 관례: 물가로 헤엄치면 기어오른다).
+ */
+function climbOutOfWater(isBlockedHorizontally) {
+  if (!player.isInWater || !isBlockedHorizontally) return;
+  player.velocity.y = Math.max(player.velocity.y, CONFIG.WATER_EXIT_SPEED);
 }
 
 function isCameraInWater() {
@@ -171,7 +209,8 @@ export function updatePlayer(dt) {
   if (!isChunkLoadedAt(player.position)) return;
   applyMoveInput();
   preventSneakFall(dt);
-  moveBody(player, dt);
+  const isBlockedHorizontally = moveBody(player, dt);
+  climbOutOfWater(isBlockedHorizontally);
   updateFallDamage();
   updateStepSound(dt);
   updateFov(dt);
@@ -180,7 +219,7 @@ export function updatePlayer(dt) {
 }
 
 /**
- * 피해를 입힌다. 무적 시간 중이면 무시하고, 0 이 되면 게임 오버.
+ * 피해를 입힌다. 무적 시간 중이면 무시하고, 0 이 되면 가진 아이템을 그 자리에 떨어뜨리고 게임 오버.
  */
 export function damagePlayer(amount) {
   if (state.invincibleTimerSec > 0 || state.isGameOver) return;
@@ -194,6 +233,7 @@ export function damagePlayer(amount) {
     return;
   }
   state.isGameOver = true;
+  dropAllInventory(player.position);
   playSound('gameOver');
   showGameOver();
 }

@@ -4,10 +4,16 @@
  */
 import * as THREE from 'three';
 import { CONFIG, BLOCK_TYPES, ITEM_TYPES, TEXTURE_FOLDER } from './config.js';
+import { isFluidType } from './chunk-data.js';
 
 /** 설치할 수 있는 블록 아이템인가. 물은 아이템이 아니다. */
 export function isPlaceableBlock(itemType) {
-  return Object.hasOwn(BLOCK_TYPES, itemType) && itemType !== 'water';
+  return Object.hasOwn(BLOCK_TYPES, itemType) && !isFluidType(itemType);
+}
+
+/** 정육면체로 보여 줄 블록 아이템인가. 횃불처럼 모양이 다른 블록은 도구처럼 그림 한 장으로 보인다. */
+export function isCubeBlockItem(itemType) {
+  return isPlaceableBlock(itemType) && !BLOCK_TYPES[itemType].shape;
 }
 
 /** 저장 데이터 검증 등에 쓴다. */
@@ -47,7 +53,7 @@ export function getItemIconFile(itemType) {
  */
 export function getItemIconBackground(itemType) {
   const imageUrl = `url("${TEXTURE_FOLDER}${getItemIconFile(itemType)}") center / contain no-repeat`;
-  if (!isPlaceableBlock(itemType)) return imageUrl;
+  if (!isCubeBlockItem(itemType)) return imageUrl;
   const colorHex = `#${getItemColor(itemType).toString(16).padStart(6, '0')}`;
   return `${colorHex} ${imageUrl}`;
 }
