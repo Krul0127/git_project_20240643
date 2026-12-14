@@ -66,6 +66,8 @@
         /* 로그인 버튼 */
     </style>
     <link rel="stylesheet" href="css/theme.css">
+    <link rel="stylesheet" href="css/modern.css">
+    <script src="js/fx.js" defer></script>
     <script src="js/theme.js"></script>
 </head>
 
@@ -188,13 +190,32 @@
         // ===== 지도 (현재 위치 + 장소 검색) =====
         const DEFAULT_POS = [37.2883, 126.9892]; // 위치를 못 받을 때: 수원 수성로157번길
         let map, marker, accuracyCircle;
+        // 마지막으로 한 동작 번호: 검색하면 번호가 바뀌어서, 늦게 도착한 "현재 위치" 결과가 검색 결과를 덮어쓰지 못함
+        let actionId = 0;
 
         function initMap() {
             map = L.map('map').setView(DEFAULT_POS, 15);
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            // 지도 그림: OSM 기본. 파일로 직접 열기·일부 미리보기처럼 출처(Referer)가 없으면
+            // OSM 이 403 "Access blocked" 그림을 주므로, 그림이 실패하면 OSM 프랑스 서버 지도로 자동 교체 (둘 다 키 불필요)
+            const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 19,
                 attribution: '&copy; OpenStreetMap contributors'
-            }).addTo(map);
+            });
+            const backup = L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                subdomains: 'abc',
+                attribution: '&copy; OpenStreetMap contributors, OSM France'
+            });
+            const useBackup = () => { if (map.hasLayer(osm)) map.removeLayer(osm); if (!map.hasLayer(backup)) backup.addTo(map); };
+            if (location.protocol === 'file:') {
+                backup.addTo(map);
+            } else {
+                osm.addTo(map);
+                // 막히면 OSM 이 "Access blocked" 그림을 정상 그림처럼 줘서 오류가 안 남 → 상태코드로 직접 확인
+                fetch('https://tile.openstreetmap.org/0/0/0.png').then(r => { if (!r.ok) useBackup(); }).catch(useBackup);
+                let tileFails = 0;
+                osm.on('tileerror', () => { if (++tileFails === 2) useBackup(); });
+            }
             marker = L.marker(DEFAULT_POS).addTo(map);
             locateMe();
         }
@@ -206,11 +227,12 @@
                 showPlace(DEFAULT_POS, 0, "(위치 기능 미지원 - 기본 위치)");
                 return;
             }
-            label.textContent = "현재 위치를 찾는 중...";
+            const id = ++actionId;
+            label.textContent = "현재 위치를 찾는 중... (위치 권한을 허용해 주세요)";
             navigator.geolocation.getCurrentPosition(
-                pos => showPlace([pos.coords.latitude, pos.coords.longitude], pos.coords.accuracy, "(현재 위치)"),
-                ()  => showPlace(DEFAULT_POS, 0, "(위치 권한 거부 - 기본 위치)"),
-                { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+                pos => { if (id === actionId) showPlace([pos.coords.latitude, pos.coords.longitude], pos.coords.accuracy, "(현재 위치)"); },
+                ()  => { if (id === actionId) showPlace(DEFAULT_POS, 0, "(위치를 못 받아서 기본 위치)"); },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
             );
         }
 
@@ -230,34 +252,38 @@
             if (!query) { label.textContent = "검색어를 입력하세요."; return; }
             document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
             label.textContent = `"${query}" 검색 중...`;
+            const id = ++actionId;   // 기다리던 현재 위치 결과는 무시
 
             // 카카오 SDK를 못 쓰면(도메인 미등록 등) Nominatim으로 대신 검색
-            if (!geocoder) { searchWithNominatim(query); return; }
+            if (!geocoder) { searchWithNominatim(query, id); return; }
 
             geocoder.addressSearch(query, (result, status) => {
                 if (status === kakao.maps.services.Status.OK) {
                     const r = result[0];
                     const name = r.road_address ? r.road_address.address_name : r.address_name;
-                    showSearchResult([parseFloat(r.y), parseFloat(r.x)], name);
+                    if (id === actionId) showSearchResult([parseFloat(r.y), parseFloat(r.x)], name);
                     return;
                 }
                 places.keywordSearch(query, (data, status2) => {
+                    if (id !== actionId) return;
                     if (status2 === kakao.maps.services.Status.OK) {
                         const d = data[0];
                         showSearchResult([parseFloat(d.y), parseFloat(d.x)],
                             d.place_name + " - " + (d.road_address_name || d.address_name));
                     } else {
-                        label.textContent = `"${query}" 검색 결과가 없습니다. 다른 이름으로 검색해 보세요.`;
+                        // 카카오가 못 찾거나 막힘(등록 안 된 도메인, 파일로 직접 열기) → 무료 검색으로 다시
+                        searchWithNominatim(query, id);
                     }
                 });
             });
         }
 
-        function searchWithNominatim(query) {
+        function searchWithNominatim(query, id) {
             const label = document.getElementById('locationName');
             fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&countrycodes=kr&limit=1&addressdetails=1&accept-language=ko`)
-                .then(res => res.json())
+                .then(res => { if (!res.ok) throw new Error(res.status); return res.json(); })
                 .then(data => {
+                    if (id !== actionId) return;
                     if (!data.length) {
                         label.textContent = `"${query}" 검색 결과가 없습니다. 다른 이름으로 검색해 보세요.`;
                         return;
@@ -266,9 +292,30 @@
                     const name = (d.address && toKoreanAddress(d.address)) || d.display_name;
                     showSearchResult([parseFloat(d.lat), parseFloat(d.lon)], name);
                 })
+                .catch(() => searchWithPhoton(query, id));
+        }
+
+        // Nominatim 이 막히면(파일로 직접 열기 등) Photon 으로 한 번 더 검색 (둘 다 키 불필요)
+        function searchWithPhoton(query, id) {
+            const label = document.getElementById('locationName');
+            fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=1&lat=${DEFAULT_POS[0]}&lon=${DEFAULT_POS[1]}`)
+                .then(res => { if (!res.ok) throw new Error(res.status); return res.json(); })
+                .then(data => {
+                    if (id !== actionId) return;
+                    const f = data.features && data.features[0];
+                    if (!f) { label.textContent = `"${query}" 검색 결과가 없습니다. 다른 이름으로 검색해 보세요.`; return; }
+                    const [lon, lat] = f.geometry.coordinates;
+                    showSearchResult([lat, lon], photonName(f.properties));
+                })
                 .catch(() => {
-                    label.textContent = "주소 검색 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.";
+                    if (id === actionId) label.textContent = "주소 검색 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.";
                 });
+        }
+
+        function photonName(p) {
+            const parts = [p.state, p.city, p.district, p.street, p.housenumber].filter(Boolean);
+            const addr = [...new Set(parts)].join(' ');
+            return p.name && p.name !== p.street ? (addr ? p.name + ' - ' + addr : p.name) : (addr || '알 수 없는 위치');
         }
 
         function showSearchResult(latlng, name) {
@@ -304,32 +351,50 @@
 
         // 좌표로 지도 이동 + 주소(지명) 표시
         function showPlace(latlng, accuracy, note) {
+            const id = actionId;
             moveMarker(latlng, accuracy);
             const label = document.getElementById('locationName');
             const accText = accuracy > 0 ? ` (오차 약 ${accuracy >= 1000 ? (accuracy / 1000).toFixed(1) + 'km' : Math.round(accuracy) + 'm'})` : "";
             if (geocoder) {
                 geocoder.coord2Address(latlng[1], latlng[0], (result, status) => {
+                    if (id !== actionId) return;
                     if (status === kakao.maps.services.Status.OK) {
                         const r = result[0];
                         const name = r.road_address ? r.road_address.address_name : r.address.address_name;
                         label.textContent = "📍 " + name + accText + " " + note;
                         marker.bindPopup(name).openPopup();
                     } else {
-                        label.textContent = `📍 위도 ${latlng[0].toFixed(5)}, 경도 ${latlng[1].toFixed(5)}${accText} ${note}`;
+                        reverseWithOSM(latlng, accText, note, id);
                     }
                 });
                 return;
             }
+            reverseWithOSM(latlng, accText, note, id);
+        }
+
+        // 좌표 → 주소 (Nominatim, 막히면 Photon, 그것도 안 되면 위도·경도 그대로)
+        function reverseWithOSM(latlng, accText, note, id) {
+            const label = document.getElementById('locationName');
+            const coordText = `📍 위도 ${latlng[0].toFixed(5)}, 경도 ${latlng[1].toFixed(5)}${accText} ${note}`;
             fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latlng[0]}&lon=${latlng[1]}&zoom=18&addressdetails=1&accept-language=ko`)
-                .then(res => res.json())
+                .then(res => { if (!res.ok) throw new Error(res.status); return res.json(); })
                 .then(data => {
+                    if (id !== actionId) return;
                     const name = (data.address && toKoreanAddress(data.address)) || "알 수 없는 위치";
                     label.textContent = "📍 " + name + accText + " " + note;
                     marker.bindPopup(name).openPopup();
                 })
-                .catch(() => {
-                    label.textContent = `📍 위도 ${latlng[0].toFixed(5)}, 경도 ${latlng[1].toFixed(5)}${accText} ${note}`;
-                });
+                .catch(() => fetch(`https://photon.komoot.io/reverse?lat=${latlng[0]}&lon=${latlng[1]}`)
+                    .then(res => { if (!res.ok) throw new Error(res.status); return res.json(); })
+                    .then(data => {
+                        if (id !== actionId) return;
+                        const f = data.features && data.features[0];
+                        if (!f) { label.textContent = coordText; return; }
+                        const name = photonName(f.properties);
+                        label.textContent = "📍 " + name + accText + " " + note;
+                        marker.bindPopup(name).openPopup();
+                    })
+                    .catch(() => { if (id === actionId) label.textContent = coordText; }));
         }
 
         // 모달이 완전히 열린 뒤 지도를 만들어야 크기가 맞음

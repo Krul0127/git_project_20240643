@@ -1,0 +1,281 @@
+/* ===== 세련된 디자인 덮어쓰기 (모든 페이지 공통, theme.css 다음에 불러옴) =====
+   폰트·색·카드·버튼·헤더를 한 번에 다듬음. 지우면 예전 디자인으로 돌아감. */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+
+:root {
+    --accent: #ff7a1a;
+    --accent-2: #ffb35c;
+    --accent-grad: linear-gradient(135deg, #ff7a1a 0%, #ff4d6d 100%);
+    --surface: rgba(255, 255, 255, 0.035);
+    --surface-hover: rgba(255, 255, 255, 0.06);
+    --line: rgba(255, 255, 255, 0.08);
+    --line-strong: rgba(255, 255, 255, 0.16);
+    --glow: rgba(255, 122, 26, 0.18);
+    --bg: #0b0b0f;
+    --g-111111: #0b0b0f;
+    --g-1a1a1a: #111116;
+}
+html.light {
+    --surface: #ffffff;
+    --surface-hover: #ffffff;
+    --line: rgba(15, 15, 30, 0.08);
+    --line-strong: rgba(15, 15, 30, 0.16);
+    --glow: rgba(255, 122, 26, 0.14);
+    --bg: #f6f6f8;
+    --g-111111: #f6f6f8;
+    --g-1a1a1a: #ffffff;
+}
+
+/* 폰트 */
+body, button, input, textarea, select {
+    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+}
+body {
+    background-color: var(--bg) !important;
+    background-image:
+        radial-gradient(900px 500px at 85% -10%, var(--glow), transparent 60%),
+        radial-gradient(700px 400px at 10% 0%, rgba(120, 90, 255, 0.10), transparent 60%);
+    background-attachment: fixed;
+}
+::selection { background: var(--accent); color: #fff; }
+
+/* 헤더: 반투명 유리 */
+.header {
+    background-color: color-mix(in srgb, var(--bg) 72%, transparent) !important;
+    backdrop-filter: saturate(180%) blur(16px);
+    -webkit-backdrop-filter: saturate(180%) blur(16px);
+    border-bottom: 1px solid var(--line);
+    box-shadow: none !important;
+}
+.header_title { font-weight: 800; letter-spacing: -0.02em; }
+.header_text_input {
+    background-color: var(--surface) !important;
+    border: 1px solid var(--line-strong) !important;
+    border-right: none !important;
+    border-radius: 999px 0 0 999px !important;
+    padding: 0 16px !important;
+    transition: border-color .2s, box-shadow .2s;
+}
+.header_text_input:focus { outline: none; border-color: var(--accent) !important; box-shadow: 0 0 0 4px var(--glow); }
+.header_input_button {
+    background: var(--accent-grad) !important;
+    border: none !important;
+    border-radius: 0 999px 999px 0 !important;
+    font-weight: 700;
+    color: #fff !important;
+}
+.header_input_button:hover { filter: brightness(1.08); }
+.theme_btn, .header_profile { border-color: var(--line-strong) !important; border-radius: 999px !important; }
+.theme_btn:hover, .header_profile:hover { border-color: var(--accent) !important; }
+
+/* 사이드 메뉴 */
+.nav_wrapper {
+    background-color: color-mix(in srgb, var(--bg) 85%, transparent) !important;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-right: 1px solid var(--line) !important;
+    padding: 76px 10px 0 !important;
+}
+.nav_wrapper li { border-radius: 10px; margin-bottom: 2px; transition: background-color .15s; }
+.nav_wrapper li:hover { background-color: var(--surface-hover) !important; }
+.nav_link { padding: 9px 12px !important; }
+.nav_icon { font-size: 1.2rem !important; }
+.nav_menu { font-size: 0.95rem !important; font-weight: 500; }
+.nav_menu.active { color: var(--accent) !important; font-weight: 700; }
+.nav_wrapper li:has(.nav_menu.active) { background-color: var(--glow); }
+
+/* 섹션 제목 */
+.section { padding-top: 56px !important; }
+.section_title {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    font-size: 1.25rem !important;
+    font-weight: 800;
+    letter-spacing: -0.02em !important;
+    color: var(--g-ffffff) !important;
+    margin-bottom: 20px !important;
+}
+.section_title > span + span { font-size: 0.85rem; font-weight: 400; }
+
+/* 히어로 */
+.hero {
+    position: relative;
+    padding: 64px 0 56px !important;
+    gap: 40px !important;
+    border-bottom: 1px solid var(--line) !important;
+}
+.hero_photo {
+    width: 148px !important; height: 148px !important;
+    border: none !important;
+    padding: 4px;
+    background: var(--accent-grad);
+    box-shadow: 0 20px 60px -10px var(--glow), 0 0 0 1px var(--line);
+}
+.hero_badge {
+    background: var(--glow) !important;
+    color: var(--accent) !important;
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    font-weight: 600;
+    padding: 4px 12px !important;
+    margin-bottom: 16px !important;
+}
+.hero_text h2 {
+    font-size: clamp(1.7rem, 3.2vw, 2.6rem) !important;
+    font-weight: 800 !important;
+    line-height: 1.3;
+    letter-spacing: -0.035em;
+    margin-bottom: 14px !important;
+}
+.hero_text h2 .accent {
+    background: var(--accent-grad);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent !important;
+}
+.hero_text p { font-size: 1.02rem !important; line-height: 1.85 !important; margin-bottom: 24px !important; }
+
+/* 버튼 */
+.btn { border-radius: 999px !important; font-weight: 600; transition: transform .15s, box-shadow .2s, filter .2s, background-color .2s; }
+.btn:hover { transform: translateY(-1px); }
+.btn_main { background: var(--accent-grad) !important; border: none !important; color: #fff !important; box-shadow: 0 6px 20px -6px rgba(255, 90, 50, .55); }
+.btn_main:hover { filter: brightness(1.08); }
+.btn-outline-light { --bs-btn-border-color: var(--line-strong); --bs-btn-hover-bg: var(--surface-hover); --bs-btn-hover-color: var(--g-ffffff); --bs-btn-hover-border-color: var(--g-ffffff); }
+html.light .btn-outline-light { --bs-btn-hover-bg: #111; --bs-btn-hover-color: #fff; --bs-btn-hover-border-color: #111; }
+
+/* 카드 공통 */
+.skill_card, .project_card, .commit_list, .cert_item, .contact_box {
+    background-color: var(--surface) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 16px !important;
+}
+html.light .skill_card, html.light .project_card, html.light .commit_list,
+html.light .cert_item, html.light .contact_box { box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04); }
+
+.skill_card { padding: 20px !important; transition: border-color .2s; }
+.skill_card:hover { border-color: var(--line-strong) !important; }
+.skill_card h3 { font-size: 1rem !important; margin-bottom: 14px !important; }
+.skill_tag {
+    background-color: transparent !important;
+    border: 1px solid var(--line-strong) !important;
+    border-radius: 999px !important;
+    font-weight: 500;
+}
+
+.project_card { transition: transform .25s ease, border-color .25s, box-shadow .25s !important; }
+.project_card:hover {
+    transform: translateY(-6px) !important;
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent) !important;
+    box-shadow: 0 20px 40px -16px var(--glow), 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent) !important;
+}
+.project_thumb { position: relative; height: 128px !important; font-size: 3rem !important; overflow: hidden; }
+.project_thumb::after {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(120% 80% at 20% 0%, rgba(255,255,255,.25), transparent 50%);
+}
+.project_body { padding: 18px 18px 20px !important; }
+.project_week { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.72rem !important; color: var(--accent) !important; opacity: .9; }
+.project_body h3 { font-size: 1.08rem !important; font-weight: 700 !important; }
+.project_body p { line-height: 1.7 !important; }
+
+/* 커밋 목록 */
+.commit_item { padding: 14px 20px !important; border-bottom-color: var(--line) !important; }
+.commit_item:hover { background-color: var(--surface-hover) !important; }
+.commit_dot { background: var(--accent-grad) !important; box-shadow: 0 0 0 4px var(--glow); width: 8px !important; height: 8px !important; }
+.commit_more { color: var(--accent) !important; font-weight: 600; }
+
+/* 자격증 */
+.cert_item { border-left: 1px solid var(--line) !important; padding: 18px 20px 18px 24px !important; position: relative; overflow: hidden; }
+.cert_item::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--accent-grad); }
+.cert_item strong { margin-bottom: 4px; font-weight: 700; }
+
+/* 연락처 */
+.contact_box {
+    padding: 40px 24px !important;
+    background:
+        radial-gradient(600px 200px at 50% 0%, var(--glow), transparent 70%),
+        var(--surface) !important;
+}
+.contact_box p { font-size: 1.05rem; }
+
+.footer { padding: 56px 0 8px !important; }
+
+/* 스크롤바 */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* 스크롤하면 섹션이 살짝 떠오르며 나타남 */
+@media (prefers-reduced-motion: no-preference) {
+    .section { animation: rise .6s ease both; }
+    @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+}
+
+/* ===== 참고 사이트에서 가져온 요소 (idea.html 의 포트폴리오 참고 사이트) ===== */
+
+/* [Brittany Chiang] 마우스를 따라다니는 은은한 빛 (js/fx.js 가 --mx, --my 를 갱신) */
+.cursor_glow {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(600px circle at var(--mx, -999px) var(--my, -999px), var(--glow), transparent 45%);
+    transition: opacity .3s;
+}
+.page { position: relative; z-index: 1; }
+
+/* [Brittany Chiang] 번호 붙은 섹션 제목 + 오른쪽으로 이어지는 가는 선 */
+.page { counter-reset: sec; }
+.page .section_title { counter-increment: sec; }
+.page .section_title::before {
+    content: "0" counter(sec) ".";
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.95rem; font-weight: 500;
+    color: var(--accent);
+}
+.page .section_title::after {
+    content: ""; flex: 1; min-width: 40px; max-width: 300px; height: 1px;
+    background: var(--line-strong); margin-left: 6px;
+}
+
+/* [Brittany Chiang] 모노 글꼴 인사말 */
+.hero_hello {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    color: var(--accent); font-size: 0.95rem; margin-bottom: 10px;
+}
+
+/* [Awwwards] 끝없이 흐르는 기술 스택 띠 */
+.marquee {
+    margin-top: 40px; overflow: hidden; position: relative;
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    padding: 18px 0;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+.marquee_track { display: flex; gap: 48px; width: max-content; animation: marquee 30s linear infinite; }
+.marquee:hover .marquee_track { animation-play-state: paused; }
+.marquee_track span {
+    font-size: clamp(1.4rem, 2.6vw, 2.2rem); font-weight: 800; letter-spacing: -0.03em;
+    color: transparent; -webkit-text-stroke: 1px var(--g-777777);
+    white-space: nowrap; transition: color .2s;
+}
+.marquee_track span:nth-child(3n+1) { color: var(--g-ffffff); -webkit-text-stroke: 0; }
+.marquee_track span:hover { color: var(--accent); -webkit-text-stroke: 0; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* [Bruno Simon] 마우스 방향으로 살짝 기우는 3D 카드 (js/fx.js) */
+.tilt { transform-style: preserve-3d; will-change: transform; }
+.project_card.tilt:hover { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-6px) !important; }
+.project_thumb { transition: transform .3s; }
+.project_card:hover .project_thumb { transform: scale(1.04); }
+
+/* [Brittany Chiang] 지금 보고 있는 섹션의 메뉴 강조 (js/fx.js) */
+.nav_wrapper li.spy { background-color: var(--glow); }
+.nav_wrapper li.spy .nav_menu { color: var(--accent) !important; font-weight: 700; }
+
+/* [Awwwards] 스크롤하면 하나씩 떠오르며 나타남 (위 load 애니메이션 대체) */
+.section { animation: none !important; }
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
+.reveal.shown { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+    .reveal { opacity: 1; transform: none; }
+    .marquee_track { animation: none; }
+    .cursor_glow { display: none; }
+}
+@media (hover: none) { .cursor_glow { display: none; } }
