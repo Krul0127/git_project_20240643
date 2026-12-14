@@ -1,0 +1,102 @@
+/**
+ * drops.js
+ * 역할: 바닥에 떨어진 아이템 — 튀어나오기, 중력, 빙글빙글·둥실, 가까이 가면 줍기, 오래되면 사라짐.
+ * 떨어진 아이템은 저장하지 않는다 (새로고침하면 사라진다).
+ */
+import * as THREE from 'three';
+import { CONFIG } from './config.js';
+import { state } from './state.js';
+import { scene } from './scene.js';
+import { getBlockMaterials } from './world.js';
+import { moveBody } from './physics.js';
+import { addItem, hasRoomFor } from './inventory.js';
+import { isPlaceableBlock, getItemIconMaterial } from './items.js';
+import { playSound } from './sound.js';
+import { renderHotbar } from './ui.js';
+
+const BOB_HEIGHT = 0.08;
+const POP_SPEED = 2.5;
+// PERF: 모양은 모든 떨어진 아이템이 공유한다. 재질도 블록·아이콘 공유 재질을 쓰므로
+//       아이템이 사라질 때 dispose 할 GPU 자원이 따로 없다
+const dropCubeGeometry = new THREE.BoxGeometry(CONFIG.DROP_SIZE, CONFIG.DROP_SIZE, CONFIG.DROP_SIZE);
+const dropIconGeometry = new THREE.PlaneGeometry(CONFIG.DROP_SIZE * 1.6, CONFIG.DROP_SIZE * 1.6);
+const pickupCenter = new THREE.Vector3();
+
+function createDropMesh(itemType) {
+  if (isPlaceableBlock(itemType)) return new THREE.Mesh(dropCubeGeometry, getBlockMaterials(itemType));
+  return new THREE.Mesh(dropIconGeometry, getItemIconMaterial(itemType));
+}
+
+/**
+ * 아이템을 position 에 떨어뜨린다. 살짝 위·옆으로 튀어 오른다.
+ * @param {{itemType:string, count:number, durability?:number}} item
+ */
+export function spawnDrop(item, position) {
+  const mesh = createDropMesh(item.itemType);
+  scene.add(mesh);
+  state.drops.push({
+    item: { ...item },
+    mesh,
+    position: new THREE.Vector3(position.x, position.y, position.z),
+    velocity: new THREE.Vector3((Math.random() - 0.5) * POP_SPEED, POP_SPEED, (Math.random() - 0.5) * POP_SPEED),
+    isOnGround: false,
+    isInWater: false,
+    width: CONFIG.DROP_SIZE,
+    height: CONFIG.DROP_SIZE,
+    ageSeconds: 0,
+  });
+}
+
+function removeDrop(index) {
+  scene.remove(state.drops[index].mesh);
+  state.drops.splice(index, 1);
+}
+
+export function clearDrops() {
+  for (let i = state.drops.length - 1; i >= 0; i--) removeDrop(i);
+}
+
+/**
+ * 플레이어 몸 가운데와 가까우면 줍는다. 도구는 내구도를 그대로 유지한다.
+ * @returns {boolean} 주웠으면 true
+ */
+function tryPickUp(drop) {
+  if (drop.ageSeconds < CONFIG.DROP_PICKUP_DELAY_SECONDS) return false;
+  const { position, height } = state.player;
+  pickupCenter.set(position.x, position.y + height / 2, position.z);
+  if (pickupCenter.distanceTo(drop.position) > CONFIG.DROP_PICKUP_DISTANCE) return false;
+  if (!hasRoomFor(drop.item.itemType)) return false;
+
+  if (drop.item.durability !== undefined) {
+    // 도구는 한 칸에 하나이고 닳은 정도를 지켜야 하므로 빈칸에 그대로 넣는다
+    const emptyIndex = state.inventory.indexOf(null);
+    if (emptyIndex === -1) return false;
+    state.inventory[emptyIndex] = { ...drop.item };
+  } else {
+    const leftover = addItem(drop.item.itemType, drop.item.count);
+    drop.item.count = leftover;
+    if (leftover > 0) return false;
+  }
+  playSound('pickup');
+  renderHotbar();
+  return true;
+}
+
+export function updateDrops(dt) {
+  const timeSec = performance.now() / 1000;
+  for (let i = state.drops.length - 1; i >= 0; i--) {
+    const drop = state.drops[i];
+    drop.ageSeconds += dt;
+    if (drop.ageSeconds > CONFIG.DROP_LIFETIME_SECONDS || tryPickUp(drop)) {
+      removeDrop(i);
+      continue;
+    }
+    moveBody(drop, dt);
+    // 땅에 닿으면 미끄러지지 않게 수평 속도를 없앤다
+    if (drop.isOnGround) drop.velocity.x = drop.velocity.z = 0;
+    // 아이템마다 위상을 달리해 한꺼번에 똑같이 출렁이지 않게 한다
+    const bob = Math.sin(timeSec * 2 + i) * BOB_HEIGHT;
+    drop.mesh.position.set(drop.position.x, drop.position.y + CONFIG.DROP_SIZE / 2 + BOB_HEIGHT + bob, drop.position.z);
+    drop.mesh.rotation.y += CONFIG.DROP_SPIN_PER_SECOND * dt;
+  }
+}
