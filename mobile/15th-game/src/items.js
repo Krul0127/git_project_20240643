@@ -6,9 +6,9 @@ import * as THREE from 'three';
 import { CONFIG, BLOCK_TYPES, ITEM_TYPES, TEXTURE_FOLDER } from './config.js';
 import { isFluidType } from './chunk-data.js';
 
-/** 설치할 수 있는 블록 아이템인가. 물은 아이템이 아니다. */
+/** 설치할 수 있는 블록 아이템인가. 물·용암과 isBlockOnly 블록(잡초·작물·경작지)은 아이템이 아니다. */
 export function isPlaceableBlock(itemType) {
-  return Object.hasOwn(BLOCK_TYPES, itemType) && !isFluidType(itemType);
+  return Object.hasOwn(BLOCK_TYPES, itemType) && !isFluidType(itemType) && !BLOCK_TYPES[itemType].isBlockOnly;
 }
 
 /** 정육면체로 보여 줄 블록 아이템인가. 횃불처럼 모양이 다른 블록은 도구처럼 그림 한 장으로 보인다. */
@@ -35,6 +35,16 @@ export function getItemColor(itemType) {
 
 export function getMaxStack(itemType) {
   return ITEM_TYPES[itemType]?.maxStack ?? CONFIG.MAX_STACK_SIZE;
+}
+
+/** 입는 방어구면 { slotIndex, defense, durability }, 아니면 null. */
+export function getArmorInfo(itemType) {
+  return ITEM_TYPES[itemType]?.armor ?? null;
+}
+
+/** 닳는 아이템(도구·방어구)의 새것 내구도. 닳지 않으면 null. */
+export function getMaxDurability(itemType) {
+  return getToolInfo(itemType)?.durability ?? getArmorInfo(itemType)?.durability ?? null;
 }
 
 /** 도구면 { kind, tier, speed, durability, attackDamage }, 아니면 null. */

@@ -11,10 +11,12 @@ import {
   scene, camera, renderer, controls,
   updateFog, applyMouseSensitivity, updateDayNight, applyDayNightLighting, isNightTime, handleResize,
 } from './scene.js';
-import { updateChunks, loadAllNearbyChunks, resetWorld, setWorldSeed } from './world.js';
-import { spawnPlayer, updatePlayer, updateCameraPosition, handleForwardKeyDown } from './player.js';
+import { updateChunks, resetWorld, setWorldSeed } from './world.js';
+import { spawnPlayer, updatePlayer, handleForwardKeyDown } from './player.js';
 import { updateZombies, updateZombieSpawning, updateParticles, resetZombies, clearParticles } from './entity.js';
 import { updateAnimals, updateAnimalSpawning, clearAnimals } from './animals.js';
+import { updateChargers, updateChargerSpawning, clearChargers } from './charger.js';
+import { toggleDebugScreen, updateDebugScreen } from './debug-screen.js';
 import { handleMouseDown, handleMouseUp, updateInteraction, hideInteractionMarkers } from './interaction.js';
 import { updateHand, renderHand, resizeHand } from './hand.js';
 import { updateClouds } from './clouds.js';
@@ -23,26 +25,34 @@ import { openInventoryScreen, closeInventoryScreen, updateOpenContainerView } fr
 import { updateFurnaces } from './containers.js';
 import { updateHunger } from './survival.js';
 import { updateFluids, clearFluidUpdates } from './fluids.js';
-import { initSound, setVolume } from './sound.js';
-import { saveGame, saveGameIfDirty, markSaveDirty, loadGame, clearSave } from './storage.js';
+import { updateFallingBlocks, clearFallingBlocks } from './falling-blocks.js';
+import { updateFarming, clearFarming } from './farming.js';
+import { updateBow, cancelBowCharge } from './bow.js';
+import { updateArrows, clearArrows } from './projectiles.js';
+import { initSound, setVolume, setAudioPaused } from './sound.js';
+import { updateMusic, setMusicEnabled } from './music.js';
+import { updateMobSounds, resetMobSounds } from './mob-sounds.js';
+import { saveSettings, loadSettings } from './storage.js';
 import {
-  updateHealthBar, updateHungerBar, updateScore, updateTimeDisplay, selectInventorySlot, setWaterOverlay, renderHotbar,
+  updateHealthBar, updateArmorDisplay, updateHungerBar, updateScore, updateTimeDisplay, selectInventorySlot, setWaterOverlay, setLavaOverlay, renderHotbar,
   showMenu, hideMenu, hideGameOver, initSettingsControls, updateSeedDisplay,
 } from './ui.js';
 
-// 시드 범위. 정수여야 저장 검증(Number.isInteger)을 통과한다
+// 무작위 시드 범위 (정수: 지형 해시가 Math.imul 로 섞는다)
 const MAX_RANDOM_SEED = 1_000_000_000;
 
 // ===== 시작·재시작 흐름 =====
 /** HUD 를 state 와 맞춘다. */
 function refreshHud() {
   updateHealthBar();
+  updateArmorDisplay();
   updateHungerBar();
   updateScore();
   updateTimeDisplay(isNightTime());
   selectInventorySlot(state.selectedSlotIndex);
   renderHotbar();
   setWaterOverlay(false);
+  setLavaOverlay(false);
 }
 
 /**
@@ -52,24 +62,30 @@ function refreshHud() {
  */
 function resetGameState({ isRespawn = false } = {}) {
   closeInventoryScreen();
+  // resetRunState 가 상태만 비우면 당김 막대가 남으므로 먼저 취소한다
+  cancelBowCharge();
+  resetMobSounds();
   resetRunState({ isRespawn });
   clearParticles();
+  clearArrows();
   if (!isRespawn) clearDrops();
   spawnPlayer();
   applyDayNightLighting();
   resetZombies();
+  // 부활 직후 바로 옆에서 돌진하지 않게 비운다 (시간대에 맞춰 다시 생긴다)
+  clearChargers();
   hideGameOver();
   refreshHud();
-  saveGame();
 }
 
 /**
- * R키: 저장을 지우고 월드까지 자연 상태로 되돌린다.
+ * R키: 월드까지 자연 상태로 되돌린다. (진행 기록은 메모리에만 있으므로 지울 저장도 없다)
  */
 function resetWorldAndGame() {
-  clearSave();
   resetWorld();
   clearFluidUpdates();
+  clearFallingBlocks();
+  clearFarming();
   clearAnimals();
   state.containers.clear();
   state.spawnPoint = null;
@@ -107,6 +123,12 @@ function startPlaying() {
 
 // ===== 입력 연결 =====
 function handleKeyDown(event) {
+  // F3 은 브라우저 기본 동작(찾기 창)이 있어 막는다. 메뉴·인벤토리 화면에서도 켜고 끌 수 있다
+  if (event.code === 'F3') {
+    event.preventDefault();
+    if (!event.repeat) toggleDebugScreen();
+    return;
+  }
   if (event.code === 'KeyE' && !event.repeat) {
     toggleInventoryScreen();
     return;
@@ -125,9 +147,8 @@ function handleKeyDown(event) {
   if (event.code === 'KeyR') resetWorldAndGame();
   const slotIndex = INVENTORY_KEY_CODES.indexOf(event.code);
   if (slotIndex !== -1) {
+    cancelBowCharge();
     selectInventorySlot(slotIndex);
-    // PERF: 숫자키를 연달아 눌러도 매번 저장하지 않는다
-    markSaveDirty();
   }
 }
 
@@ -138,6 +159,7 @@ function handleWheel(event) {
   if (!state.isPlaying || event.deltaY === 0) return;
   const slotCount = CONFIG.HOTBAR_SLOT_COUNT;
   const step = event.deltaY > 0 ? 1 : -1;
+  cancelBowCharge();
   selectInventorySlot((state.selectedSlotIndex + step + slotCount) % slotCount);
 }
 
@@ -159,8 +181,9 @@ function bindInputEvents() {
     state.pressedKeys.clear();
     state.isLeftMouseDown = false;
     state.isSprinting = false;
+    // E·ESC 로 화면을 열면 당기던 활을 쏘지 않고 놓는다 (우클릭을 뗀 이벤트가 오지 않으므로)
+    cancelBowCharge();
     hideInteractionMarkers();
-    saveGame();
     // 인벤토리를 열려고 잠금을 푼 경우는 일시정지가 아니다
     if (state.isGameOver || state.isInventoryOpen) return;
     state.isPaused = true;
@@ -185,40 +208,21 @@ function bindInputEvents() {
     handleResize();
     resizeHand();
   });
-  // 탭을 닫거나 다른 곳으로 이동할 때 마지막 위치를 남긴다
-  window.addEventListener('pagehide', saveGame);
-  // 모바일·탭 전환은 pagehide 없이 그대로 종료될 수 있어, 숨겨지는 순간 대기 중인 저장을 마친다
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) saveGameIfDirty();
+    // 숨겨진 동안 BGM·효과음 시계를 멈췄다가 돌아오면 그 자리에서 이어서 흐르게 한다
+    setAudioPaused(document.hidden);
   });
 
   initSettingsControls({
-    onSensitivityChange: () => { applyMouseSensitivity(); saveGame(); },
-    onRenderDistanceChange: () => { updateFog(); updateChunks(0); saveGame(); },
-    onVolumeChange: (volume) => { setVolume(volume); saveGame(); },
+    onSensitivityChange: () => { applyMouseSensitivity(); saveSettings(); },
+    onRenderDistanceChange: () => { updateFog(); updateChunks(0); saveSettings(); },
+    onVolumeChange: (volume) => { setVolume(volume); saveSettings(); },
+    onMusicToggle: (isOn) => { setMusicEnabled(isOn); saveSettings(); },
   });
 }
 
 // ===== 게임 루프 =====
 const clock = new THREE.Clock();
-
-/**
- * 위치·체력은 SAVE_INTERVAL_SECONDS 마다, 블록 변경 등 저장 대기 표시는 SAVE_DEBOUNCE_SECONDS 마다 저장한다.
- * PERF: 저장 한 번이 수십 ms 일 수 있어 변경마다가 아니라 주기마다 한 번으로 묶는다
- */
-function updateAutosave(dt) {
-  state.autosaveTimerSec += dt;
-  state.saveFlushTimerSec += dt;
-  if (state.autosaveTimerSec >= CONFIG.SAVE_INTERVAL_SECONDS) {
-    state.autosaveTimerSec = 0;
-    state.saveFlushTimerSec = 0;
-    saveGame();
-    return;
-  }
-  if (state.saveFlushTimerSec < CONFIG.SAVE_DEBOUNCE_SECONDS) return;
-  state.saveFlushTimerSec = 0;
-  saveGameIfDirty();
-}
 
 function updateGame(dt) {
   updateDayNight(dt);
@@ -226,51 +230,56 @@ function updateGame(dt) {
   updatePlayer(dt);
   updateHunger(dt);
   updateInteraction(dt);
+  updateBow(dt);
   updateHand(dt);
   updateClouds(dt);
   updateZombies(dt);
   updateZombieSpawning(dt);
   updateAnimals(dt);
   updateAnimalSpawning(dt);
+  updateChargers(dt);
+  updateChargerSpawning(dt);
+  updateMobSounds(dt);
   updateParticles(dt);
+  updateArrows(dt);
   updateDrops(dt);
   updateFurnaces(dt);
   updateFluids(dt);
+  updateFallingBlocks(dt);
+  updateFarming(dt);
   updateOpenContainerView();
-  updateAutosave(dt);
   // 인벤토리를 연 채 좀비에게 죽으면 게임 오버 화면이 가려지지 않게 닫는다
   if (state.isGameOver) closeInventoryScreen();
 }
 
 function animate() {
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), CONFIG.MAX_DELTA_SEC);
+  const rawDeltaSec = clock.getDelta();
+  const dt = Math.min(rawDeltaSec, CONFIG.MAX_DELTA_SEC);
 
   // 청크는 일시정지 중에도 갱신한다: 메뉴에서 렌더 거리를 바꾸면 바로 보이게
   updateChunks(CONFIG.CHUNK_BUILD_BUDGET_MS);
   // 인벤토리를 열어도 세상은 멈추지 않는다 (장르 관례). 일시정지 메뉴에서만 멈춘다
   const isWorldRunning = state.isPlaying || state.isInventoryOpen;
   if (isWorldRunning && !state.isGameOver) updateGame(dt);
+  // 배경음악은 일시정지 메뉴에서도 이어진다
+  updateMusic(dt);
   renderer.render(scene, camera);
+  updateDebugScreen(rawDeltaSec);
   renderHand();
 }
 
 // ===== 시작 =====
 function initGame() {
-  const hasSavedPosition = loadGame();
-  // 저장에 시드가 있으면 그 시드의 지형으로 다시 만든다 (청크를 만들기 전에 해야 한다)
-  setWorldSeed(state.worldSeed);
+  // 설정만 불러온다. 월드는 웹 플래시 게임처럼 매번 무작위 시드의 새 월드로 시작한다 (storage.js NOTE)
+  loadSettings();
+  // 청크를 만들기 전에 시드를 정해야 한다
+  setWorldSeed(Math.floor(Math.random() * MAX_RANDOM_SEED));
   updateSeedDisplay();
   applyMouseSensitivity();
   updateFog();
   applyDayNightLighting();
-
-  if (hasSavedPosition) {
-    loadAllNearbyChunks();
-    updateCameraPosition();
-  } else {
-    spawnPlayer();
-  }
+  spawnPlayer();
   resetZombies();
   // 시작 메뉴 뒤로도 구름이 보이도록 한 번 깔아 둔다
   updateClouds(0);

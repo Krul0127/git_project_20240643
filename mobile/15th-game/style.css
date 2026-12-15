@@ -1,7 +1,31 @@
 /**
  * style.css
- * 역할: 게임 화면, 메뉴·게임 오버 화면, HUD(조준점·체력바·상태·인벤토리·물속 화면)의 모양.
+ * 역할: 게임 화면, 시작·일시정지·사망 화면, HUD(조준점·체력/방어/배고픔 아이콘·핫바·물속 화면), 인벤토리 창의 모양.
+ * NOTE: 픽셀 GUI 는 외부 폰트·이미지 없이 CSS 입체 테두리(밝은 좌상단 / 어두운 우하단)로 만든다.
+ *       팔레트는 Voxel World 자체 "푸른 석판" 색이다. 아이콘은 assets/ui/ 의 직접 그린 16×16 그림.
  */
+
+/* ===== 팔레트·크기 ===== */
+:root {
+  --vw-panel: #b4bcc6;          /* 창 바탕: 푸른 기가 도는 석판 */
+  --vw-bevel-light: #eef3f8;    /* 볼록 테두리 밝은 쪽 (좌상단) */
+  --vw-bevel-dark: #4b5562;     /* 볼록 테두리 어두운 쪽 (우하단) */
+  --vw-outline: #1e242c;        /* 창·버튼 바깥 선 */
+  --vw-slot: #7a8592;           /* 오목한 칸 바닥 */
+  --vw-slot-shadow: #3b434e;    /* 오목한 칸 안쪽 그림자 (좌상단) */
+  --vw-slot-light: #d5dce4;     /* 오목한 칸 안쪽 반사 (우하단) */
+  --vw-text-dark: #262d36;
+  --vw-text-light: #f2f6fa;
+  --vw-accent: #3fd0c0;         /* 강조: 청록 (호버·선택) */
+  --vw-accent-text: #c8fff6;    /* 호버한 버튼 글자: 민트 */
+  --vw-stone: #6e7884;          /* 버튼 돌 바탕 */
+  --vw-stone-dot-light: #7f8995;
+  --vw-stone-dot-dark: #5e6873;
+  --slot-size: 44px;
+  --bevel: 3px;
+  --hud-icon-size: 16px;        /* 16px 그림을 1:1 로 (흐려지지 않게) */
+  --pixel-font: 'Consolas', 'Malgun Gothic', 'Apple SD Gothic Neo', monospace;
+}
 
 /* ===== 기본 ===== */
 html,
@@ -9,7 +33,7 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  font-family: sans-serif;
+  font-family: var(--pixel-font);
 }
 
 /* canvas 는 기본이 inline 이라 아래에 빈 줄이 생긴다 */
@@ -21,7 +45,27 @@ canvas {
   display: none !important;
 }
 
-/* ===== 메뉴·게임 오버 공통 ===== */
+/* ===== 픽셀 입체 테두리 공통 ===== */
+/* 볼록(창·버튼): 밝은 좌상단, 어두운 우하단 */
+.gui-window,
+.pixel-button {
+  border: 2px solid var(--vw-outline);
+  box-shadow:
+    inset var(--bevel) var(--bevel) 0 var(--vw-bevel-light),
+    inset calc(var(--bevel) * -1) calc(var(--bevel) * -1) 0 var(--vw-bevel-dark);
+}
+
+/* 오목(칸): 어두운 좌상단, 밝은 우하단 */
+.inventory-slot,
+.furnace-flame,
+.progress-arrow,
+.recipe-icon {
+  box-shadow:
+    inset 2px 2px 0 var(--vw-slot-shadow),
+    inset -2px -2px 0 var(--vw-slot-light);
+}
+
+/* ===== 화면 덮개 (시작·일시정지·인벤토리·사망) ===== */
 .overlay-screen {
   position: fixed;
   inset: 0;
@@ -30,39 +74,175 @@ canvas {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.55);
-  color: white;
+  gap: 12px;
+  /* 뒤의 3D 월드가 보이도록 반투명하게, 가운데는 조금 더 밝게 */
+  background: radial-gradient(ellipse at center, rgba(10, 20, 30, 0.25), rgba(5, 10, 18, 0.7));
+  color: var(--vw-text-light);
   user-select: none;
 }
 
-.overlay-screen h1 {
-  margin: 0 0 16px;
-  font-size: 48px;
+#game-over-screen {
+  background: radial-gradient(ellipse at center, rgba(120, 10, 20, 0.35), rgba(60, 0, 10, 0.75));
 }
 
-#game-over-screen {
-  background: rgba(120, 0, 0, 0.6);
+.game-over-title {
+  margin: 0;
+  font-size: 44px;
+  color: #ffd6da;
+  text-shadow: 3px 3px 0 #3a0d1c;
+}
+
+#final-score {
+  margin: 0;
+  font-size: 18px;
+  text-shadow: 2px 2px 0 #000;
+}
+
+/* ===== 로고 ===== */
+#menu-logo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.logo-block {
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+  filter: drop-shadow(4px 4px 0 rgba(0, 0, 0, 0.45));
+}
+
+#menu-title {
+  margin: 0;
+  font-size: 56px;
+  font-weight: 900;
+  letter-spacing: 4px;
+  color: #e9f6ff;
+  /* 층층이 쌓은 그림자로 블록처럼 두툼하게 */
+  text-shadow:
+    0 3px 0 #5fb6c9,
+    0 6px 0 #2f6f80,
+    0 9px 0 #1b3f4a,
+    0 12px 14px rgba(0, 0, 0, 0.55);
+}
+
+#menu-subtitle {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: #fff3a8;
+  text-shadow: 2px 2px 0 #000;
+}
+
+.menu-footer {
+  font-size: 13px;
+  opacity: 0.8;
+  text-shadow: 1px 1px 0 #000;
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 320px;
+}
+
+.menu-button-row {
+  display: flex;
+  gap: 8px;
+}
+
+.menu-button-row .pixel-button {
+  flex: 1;
+}
+
+/* ===== 돌 질감 픽셀 버튼 ===== */
+.pixel-button {
+  padding: 9px 16px;
+  /* 작은 점 두 겹으로 돌 알갱이 느낌 (외부 이미지 없음) */
+  background:
+    radial-gradient(var(--vw-stone-dot-light) 22%, transparent 24%) 0 0 / 6px 6px,
+    radial-gradient(var(--vw-stone-dot-dark) 22%, transparent 24%) 3px 3px / 6px 6px,
+    var(--vw-stone);
+  color: var(--vw-text-light);
+  font: bold 17px var(--pixel-font);
+  text-shadow: 2px 2px 0 #1b2027;
+  cursor: pointer;
+}
+
+.pixel-button.is-wide {
+  width: 100%;
+}
+
+.pixel-button.is-small {
+  padding: 3px 6px;
+  font-size: 12px;
+}
+
+/* 호버: 청록 테두리 빛 + 민트 글자 (Voxel World 강조색) */
+.pixel-button:hover,
+.pixel-button:focus-visible {
+  outline: none;
+  border-color: var(--vw-accent);
+  color: var(--vw-accent-text);
+  box-shadow:
+    inset var(--bevel) var(--bevel) 0 #8fe9df,
+    inset calc(var(--bevel) * -1) calc(var(--bevel) * -1) 0 #24766e,
+    0 0 10px rgba(63, 208, 192, 0.55);
+}
+
+.pixel-button:active {
+  box-shadow:
+    inset var(--bevel) var(--bevel) 0 var(--vw-bevel-dark),
+    inset calc(var(--bevel) * -1) calc(var(--bevel) * -1) 0 var(--vw-bevel-light);
+}
+
+.pixel-button[aria-expanded='true'] {
+  border-color: var(--vw-accent);
+}
+
+/* 켜짐·꺼짐 토글: 꺼지면 어둡게 */
+.pixel-button.is-toggle {
+  padding: 4px 0;
+  font-size: 14px;
+}
+
+.pixel-button.is-toggle[aria-pressed='false'] {
+  filter: brightness(0.7);
+}
+
+/* ===== 창 ===== */
+.gui-window {
+  padding: 12px 14px;
+  background: var(--vw-panel);
+  color: var(--vw-text-dark);
+}
+
+.gui-title {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.gui-label {
+  margin: 10px 0 4px;
+  font-size: 14px;
+}
+
+.gui-hint {
+  margin: 4px 0;
+  font-size: 12px;
+  opacity: 0.85;
 }
 
 .menu-panel {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 20px 28px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.35);
-}
-
-.menu-hint {
-  margin: 2px 0;
-  font-size: 14px;
-  opacity: 0.85;
+  gap: 6px;
+  width: 460px;
 }
 
 .setting-row {
   display: grid;
-  grid-template-columns: 90px 180px 60px;
+  grid-template-columns: 110px 1fr 60px;
   align-items: center;
   gap: 10px;
   font-size: 14px;
@@ -72,60 +252,183 @@ canvas {
   text-align: right;
 }
 
-.menu-button {
-  margin-top: 12px;
-  padding: 10px 32px;
-  border: 2px solid white;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.15);
-  color: white;
-  font-size: 18px;
+/* 픽셀 슬라이더: 오목한 홈 + 볼록한 네모 손잡이 */
+.pixel-slider {
+  appearance: none;
+  height: 12px;
+  margin: 0;
+  background: var(--vw-slot);
+  box-shadow: inset 2px 2px 0 var(--vw-slot-shadow), inset -2px -2px 0 var(--vw-slot-light);
   cursor: pointer;
 }
 
-.menu-button:hover {
-  background: rgba(255, 255, 255, 0.3);
+.pixel-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 22px;
+  border: 2px solid var(--vw-outline);
+  background: var(--vw-stone);
+  box-shadow: inset 2px 2px 0 var(--vw-bevel-light), inset -2px -2px 0 var(--vw-bevel-dark);
+}
+
+.pixel-slider::-moz-range-thumb {
+  width: 12px;
+  height: 22px;
+  border: 2px solid var(--vw-outline);
+  border-radius: 0;
+  background: var(--vw-stone);
+}
+
+.pixel-slider:hover::-webkit-slider-thumb {
+  border-color: var(--vw-accent);
 }
 
 /* ===== HUD ===== */
+/* 조준점: difference 섞기로 뒤 배경의 반대 색이 된다 (하늘에선 어둡게, 동굴에선 밝게) */
 #crosshair {
   position: fixed;
   top: 50%;
   left: 50%;
+  width: 18px;
+  height: 18px;
   transform: translate(-50%, -50%);
-  color: white;
-  font-size: 28px;
-  text-shadow: 0 0 3px black;
+  mix-blend-mode: difference;
   pointer-events: none; /* 클릭을 가로채지 않게 */
 }
 
-#hud-top-left {
-  position: fixed;
-  top: 16px;
-  left: 16px;
-  color: white;
-  text-shadow: 0 0 3px black;
+#crosshair::before,
+#crosshair::after {
+  content: '';
+  position: absolute;
+  background: white;
 }
 
-#health-bar {
-  width: 200px;
+#crosshair::before {
+  left: 8px;
+  width: 2px;
   height: 18px;
-  border: 2px solid white;
-  background: rgba(0, 0, 0, 0.5);
 }
 
-#health-bar-fill {
-  width: 100%;
+#crosshair::after {
+  top: 8px;
+  width: 18px;
+  height: 2px;
+}
+
+/* 활 당김 막대: 조준점 바로 아래 */
+#bow-charge-bar {
+  position: fixed;
+  top: calc(50% + 18px);
+  left: 50%;
+  width: 60px;
+  height: 6px;
+  transform: translateX(-50%);
+  border: 1px solid var(--vw-outline);
+  background: var(--vw-slot-shadow);
+  pointer-events: none;
+}
+
+#bow-charge-fill {
+  width: 0;
   height: 100%;
-  background: #e53935;
-  transition: width 0.2s;
+  background: var(--vw-accent);
 }
 
-#status-line {
+#hud-status {
+  position: fixed;
+  top: 12px;
+  left: 12px;
   display: flex;
   gap: 12px;
-  margin-top: 6px;
-  font-size: 15px;
+  color: white;
+  font-size: 14px;
+  text-shadow: 2px 2px 0 #000;
+  pointer-events: none;
+}
+
+#hud-bottom {
+  position: fixed;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+}
+
+/* 핫바 바로 위: 왼쪽 방어력·체력, 오른쪽 배고픔 */
+#hud-stats {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 2px;
+}
+
+.hud-stat-column {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hud-icon-row {
+  display: flex;
+  gap: 2px;
+}
+
+/* 배고픔은 오른쪽부터 차 있고 왼쪽부터 줄어든다 */
+.hud-icon-row.is-reversed {
+  flex-direction: row-reverse;
+}
+
+/* 아이콘 한 칸: 빈 그림 위에 찬 그림을 0·50·100% 폭으로 잘라 얹는다 (반 칸 표현) */
+.hud-icon {
+  position: relative;
+  width: var(--hud-icon-size);
+  height: var(--hud-icon-size);
+  background: var(--icon-empty) 0 0 / 100% 100%;
+  image-rendering: pixelated;
+}
+
+.hud-icon-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: var(--icon-full) 0 0 / var(--hud-icon-size) var(--hud-icon-size) no-repeat;
+}
+
+.is-reversed .hud-icon-fill {
+  left: auto;
+  right: 0;
+  background-position: right 0 top 0;
+}
+
+/* 막 다친 순간 체력 줄이 잠깐 흔들린다 */
+.hud-icon-row.is-hurt {
+  animation: hud-shake 0.3s steps(3);
+}
+
+@keyframes hud-shake {
+  33% { transform: translateY(-2px); }
+  66% { transform: translateY(1px); }
+}
+
+/* ===== F3 디버그 화면 ===== */
+/* 오른쪽 위. 메뉴 위에서도 보이도록 메뉴보다 위에 둔다 */
+#debug-screen {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 20;
+  margin: 0;
+  padding: 8px 10px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #f0f0f0;
+  font: 13px/1.5 Consolas, 'Courier New', monospace;
+  white-space: pre;
+  /* 글자 위를 클릭해도 게임 클릭이 막히지 않게 */
+  pointer-events: none;
 }
 
 /* 물속: 화면 전체를 푸르게. HUD 아래, 3D 화면 위 */
@@ -136,32 +439,65 @@ canvas {
   pointer-events: none;
 }
 
-/* ===== 인벤토리 ===== */
-#inventory-bar {
+/* 용암 속: 물보다 진하게 덮어 앞이 거의 안 보이게 한다 (빨리 나오라는 신호) */
+#lava-overlay {
   position: fixed;
-  bottom: 16px;
+  inset: 0;
+  background: rgba(230, 80, 10, 0.7);
+  pointer-events: none;
+}
+
+#message-display {
+  position: fixed;
+  top: 30%;
   left: 50%;
   transform: translateX(-50%);
+  padding: 8px 16px;
+  border: 2px solid var(--vw-outline);
+  background: rgba(30, 36, 44, 0.85);
+  color: white;
+  font-size: 16px;
+  text-shadow: 2px 2px 0 #000;
+  pointer-events: none;
+  /* 인벤토리·메뉴 화면이 열려 있어도 보이게 맨 앞에 둔다 */
+  z-index: 100;
+}
+
+/* ===== 칸 (핫바·인벤토리 공통) ===== */
+#inventory-bar {
   display: flex;
-  gap: 6px;
+  padding: 3px;
+  border: 2px solid var(--vw-outline);
+  background: rgba(40, 46, 56, 0.6);
 }
 
 .inventory-slot {
   position: relative;
-  width: 48px;
-  height: 48px;
-  border: 3px solid rgba(255, 255, 255, 0.6);
-  background: rgba(0, 0, 0, 0.4);
+  width: var(--slot-size);
+  height: var(--slot-size);
+  background: var(--vw-slot);
 }
 
+/* 핫바 칸은 반투명해 월드를 덜 가린다. 작은 화면에서도 줄이지 않는다 (위의 아이콘 줄 폭과 맞추려고) */
+#inventory-bar .inventory-slot {
+  --slot-size: 44px;
+  background: rgba(122, 133, 146, 0.55);
+}
+
+/* 선택 칸: 두꺼운 흰 입체 프레임 */
 .inventory-slot.is-selected {
-  border-color: #ff1744;
+  z-index: 1;
+  box-shadow:
+    0 0 0 3px #ffffff,
+    0 0 0 5px var(--vw-outline),
+    inset 2px 2px 0 #9aa4b0,
+    inset -2px -2px 0 #ffffff;
 }
 
 /* 블록 그림 배경은 src/ui.js 가 칸 내용에 맞춰 넣는다 */
 .slot-icon {
   position: absolute;
-  inset: 8px;
+  inset: 6px;
   image-rendering: pixelated; /* 16px 그림을 흐리지 않게 키운다 */
 }
 
@@ -172,7 +508,7 @@ canvas {
   color: white;
   font-size: 14px;
   font-weight: bold;
-  text-shadow: 1px 1px 0 black;
+  text-shadow: 2px 2px 0 #1b2027;
 }
 
 .slot-key {
@@ -180,8 +516,8 @@ canvas {
   top: 2px;
   left: 4px;
   color: white;
-  font-size: 12px;
-  text-shadow: 0 0 2px black;
+  font-size: 11px;
+  text-shadow: 1px 1px 0 #000;
 }
 
 /* 도구 내구도. 한 번이라도 쓴 도구에만 보인다 */
@@ -189,7 +525,7 @@ canvas {
   position: absolute;
   left: 5px;
   right: 5px;
-  bottom: 3px;
+  bottom: 4px;
   height: 3px;
   background: black;
 }
@@ -198,180 +534,234 @@ canvas {
   height: 100%;
 }
 
-/* ===== 배고픔·알림 (Part 19) ===== */
-#hunger-bar {
-  width: 200px;
-  height: 10px;
-  margin-top: 4px;
-  border: 2px solid white;
-  background: rgba(0, 0, 0, 0.4);
+/* ===== 인벤토리 창 ===== */
+.gui-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
 }
 
-#hunger-bar-fill {
-  width: 100%;
-  height: 100%;
-  background: #e08a1e;
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(9, var(--slot-size));
+  gap: 2px;
 }
 
-#message-display {
-  position: fixed;
-  top: 30%;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 8px 16px;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.6);
-  color: white;
-  font-size: 16px;
+.gui-upper {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: calc(var(--slot-size) * 2 + 2px);
+}
+
+.gui-upper.is-column {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+/* 방어구 4칸은 위아래 한 줄 */
+.slot-grid.is-armor {
+  grid-template-columns: var(--slot-size);
+}
+
+/* 방어구 칸 왼쪽 위의 부위 이름은 아이템 그림을 가리지 않게 흐리게 */
+.slot-grid.is-armor .slot-key {
+  opacity: 0.6;
+}
+
+.crafting-area {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 2×2 / 3×3 은 src/inventory-screen.js 가 --grid-columns 로 바꾼다 */
+.slot-grid.is-crafting {
+  grid-template-columns: repeat(var(--grid-columns, 2), var(--slot-size));
+}
+
+.crafting-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 결과 칸은 조금 크게, 만들 수 있으면 청록 테두리 */
+#crafting-output .inventory-slot {
+  --slot-size: 52px;
+}
+
+#crafting-output .inventory-slot.is-ready {
+  cursor: pointer;
+  outline: 2px solid var(--vw-accent);
+}
+
+/* 핫바 줄은 가방과 떨어뜨려 구분한다 */
+.slot-grid.is-hotbar {
+  margin-top: 8px;
+}
+
+.gui-window .inventory-slot {
+  cursor: pointer;
+}
+
+/* 호버 하이라이트: 칸 위에 밝은 막 */
+.gui-window .inventory-slot:hover::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  background: rgba(255, 255, 255, 0.35);
   pointer-events: none;
-  /* 인벤토리·메뉴 화면이 열려 있어도 보이게 맨 앞에 둔다 */
-  z-index: 100;
 }
 
-/* ===== 상자·화로 화면 ===== */
-#chest-grid {
-  margin-bottom: 8px;
+.inventory-slot.is-held {
+  outline: 2px solid var(--vw-accent);
+  outline-offset: -2px;
+  background: #5fa9a2;
 }
 
+/* ===== 화로 ===== */
 #furnace-panel {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 12px;
+  gap: 18px;
+  padding: 6px 12px;
 }
 
 .furnace-column {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
+.furnace-slot.is-output .inventory-slot {
+  --slot-size: 52px;
+}
+
+/* 불꽃·진행 화살표: 빈 그림 위에 찬 그림을 잘라 얹는다 (불꽃은 아래부터, 화살표는 왼쪽부터) */
 .furnace-flame,
-.furnace-arrow {
+.progress-arrow {
   position: relative;
-  background: rgba(255, 255, 255, 0.15);
+  width: 32px;
+  height: 32px;
+  overflow: hidden; /* 진행 비율이 잠깐 1 을 넘어도 그림이 밖으로 나가지 않게 */
+  box-shadow: none;
+  image-rendering: pixelated;
+  background: url('assets/ui/flame-empty.png') 0 0 / 100% 100%;
 }
 
-/* 불꽃은 아래에서 위로 줄어들고, 화살표는 왼쪽에서 오른쪽으로 찬다 */
-.furnace-flame {
-  width: 14px;
-  height: 20px;
+.progress-arrow {
+  background-image: url('assets/ui/progress-arrow-empty.png');
+}
+
+/* 제작 격자 옆 화살표는 진행 없이 방향만 보인다 */
+.progress-arrow.is-static {
+  background-image: url('assets/ui/progress-arrow.png');
+  opacity: 0.8;
 }
 
 #furnace-flame-fill {
   position: absolute;
   bottom: 0;
   width: 100%;
-  background: #ff9800;
-}
-
-.furnace-arrow {
-  width: 48px;
-  height: 12px;
+  background: url('assets/ui/flame.png') bottom / 32px 32px no-repeat;
 }
 
 #furnace-arrow-fill {
   height: 100%;
-  background: white;
+  background: url('assets/ui/progress-arrow.png') left / 32px 32px no-repeat;
 }
 
-/* ===== 새 월드 ===== */
-.world-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 13px;
-}
-
-.menu-button.is-secondary {
-  padding: 6px 16px;
-  font-size: 14px;
-}
-
-/* ===== 인벤토리·제작 화면 ===== */
-.inventory-panel {
-  display: flex;
-  gap: 24px;
-  padding: 20px 24px;
-  border-radius: 8px;
-  background: rgba(30, 30, 30, 0.85);
-}
-
-.inventory-section h2 {
-  margin: 0 0 10px;
-  font-size: 20px;
-}
-
-.slot-grid {
-  display: grid;
-  grid-template-columns: repeat(9, 48px);
-  gap: 4px;
-}
-
-/* 핫바 줄은 가방과 떨어뜨려 구분한다 */
-.slot-grid.is-hotbar {
-  margin-top: 12px;
-}
-
-.slot-grid .inventory-slot {
-  cursor: pointer;
-}
-
-.slot-grid .inventory-slot:hover {
-  border-color: white;
-}
-
-.inventory-slot.is-held {
-  border-color: #ffd600;
-  background: rgba(255, 214, 0, 0.25);
-}
-
+/* ===== 제작법 책 ===== */
 #recipe-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  width: 300px;
-  max-height: 420px;
+  gap: 3px;
+  width: 290px;
+  max-height: 470px;
   overflow-y: auto;
 }
 
 .recipe-row {
   display: grid;
-  grid-template-columns: 36px 1fr auto;
+  grid-template-columns: 34px 1fr auto;
   align-items: center;
   gap: 8px;
-  padding: 4px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.08);
-  color: white;
+  padding: 3px 6px;
+  border: 2px solid var(--vw-outline);
+  background: #c7ced6;
+  color: var(--vw-text-dark);
+  font-family: var(--pixel-font);
   text-align: left;
   cursor: pointer;
+  box-shadow: inset 2px 2px 0 var(--vw-bevel-light), inset -2px -2px 0 #8a94a0;
 }
 
 .recipe-row:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.22);
+  border-color: var(--vw-accent);
+  background: #d9f3ef;
 }
 
 .recipe-row:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: default;
 }
 
 .recipe-icon {
   width: 32px;
   height: 32px;
+  background-color: var(--vw-slot);
   image-rendering: pixelated;
 }
 
 .recipe-name {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: bold;
 }
 
 .recipe-ingredients,
 .recipe-reason {
-  font-size: 12px;
+  font-size: 11px;
   opacity: 0.8;
+}
+
+/* ===== 낮은 화면 (노트북·작은 창) ===== */
+/* 인벤토리 창·메뉴가 화면 밖으로 잘리지 않게 칸과 글자를 줄인다 */
+@media (max-height: 640px) {
+  :root {
+    --slot-size: 34px;
+  }
+
+  .slot-icon {
+    inset: 4px;
+  }
+
+  .slot-count {
+    font-size: 12px;
+  }
+
+  #recipe-list {
+    max-height: 330px;
+  }
+
+  #menu-title {
+    font-size: 44px;
+  }
+
+  .logo-block {
+    width: 48px;
+    height: 48px;
+  }
+
+  .overlay-screen {
+    gap: 8px;
+  }
+}
+
+/* 그래도 넘치면 화면 안에서 스크롤한다 */
+.overlay-screen {
+  overflow-y: auto;
 }

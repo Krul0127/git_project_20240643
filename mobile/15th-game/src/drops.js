@@ -4,7 +4,7 @@
  * 떨어진 아이템은 저장하지 않는다 (새로고침하면 사라진다).
  */
 import * as THREE from 'three';
-import { CONFIG } from './config.js';
+import { CONFIG, BLOCK_TYPES } from './config.js';
 import { state } from './state.js';
 import { scene } from './scene.js';
 import { getBlockMaterials, isChunkLoadedAt } from './world.js';
@@ -47,6 +47,28 @@ export function spawnDrop(item, position) {
   });
 }
 
+/** min ~ max 사이 정수 하나 (양 끝 포함). */
+export function getRandomCount(minCount, maxCount) {
+  return minCount + Math.floor(Math.random() * (maxCount - minCount + 1));
+}
+
+/**
+ * 블록이 부서질 때 나오는 것을 떨어뜨린다: 기본 drop(확률로 replaceDrop 으로 바뀜), 확률로 나오는 덤(bonusDrop),
+ * 함께 나오는 덤(extraDrop).
+ * @param {{isHarvested?: boolean}} options - false 면 기본 drop 을 주지 않는다 (맞는 곡괭이 없이 돌을 캔 경우)
+ */
+export function spawnBlockDrops(blockType, position, { isHarvested = true } = {}) {
+  const { drop, bonusDrop, extraDrop, replaceDrop } = BLOCK_TYPES[blockType];
+  const isReplaced = replaceDrop && Math.random() < replaceDrop.chance;
+  const dropType = isReplaced ? replaceDrop.itemType : drop;
+  if (dropType && isHarvested) spawnDrop({ itemType: dropType, count: 1 }, position);
+  if (bonusDrop && Math.random() < bonusDrop.chance) spawnDrop({ itemType: bonusDrop.itemType, count: 1 }, position);
+  if (extraDrop) {
+    const count = getRandomCount(extraDrop.minCount, extraDrop.maxCount);
+    if (count > 0) spawnDrop({ itemType: extraDrop.itemType, count }, position);
+  }
+}
+
 function removeDrop(index) {
   scene.remove(state.drops[index].mesh);
   state.drops.splice(index, 1);
@@ -56,11 +78,14 @@ function removeDrop(index) {
  * 인벤토리를 모두 position 에 쏟고 비운다 (죽었을 때). 부활한 뒤 돌아와 주울 수 있다.
  */
 export function dropAllInventory(position) {
-  state.inventory.forEach((item, index) => {
-    if (!item) return;
-    spawnDrop(item, position);
-    state.inventory[index] = null;
-  });
+  // 입은 방어구·제작 격자에 올려 둔 재료도 함께 떨어진다 (부활해 주우러 오면 다시 쓴다)
+  for (const slots of [state.inventory, state.armor, state.craftingGrid]) {
+    slots.forEach((item, index) => {
+      if (!item) return;
+      spawnDrop(item, position);
+      slots[index] = null;
+    });
+  }
   renderHotbar();
 }
 

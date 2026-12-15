@@ -7,11 +7,12 @@ import { CONFIG } from './config.js';
 import { state } from './state.js';
 import { camera } from './scene.js';
 import {
-  getGroundY, getBlockType, isChunkLoadedAt, isWaterBlock, worldToBlockCoord, loadAllNearbyChunks,
+  getGroundY, getBlockType, isChunkLoadedAt, isWaterBlock, isLavaBlock, worldToBlockCoord, loadAllNearbyChunks,
 } from './world.js';
-import { moveBody, getBodyBlockRange, isBoxColliding } from './physics.js';
+import { moveBody, getBodyBlockRange, isBoxColliding, updateLavaBurn } from './physics.js';
 import { playSound } from './sound.js';
-import { updateHealthBar, setWaterOverlay, showGameOver, showMessage } from './ui.js';
+import { updateHealthBar, updateArmorDisplay, setWaterOverlay, setLavaOverlay, showGameOver, showMessage } from './ui.js';
+import { reduceDamageByArmor, wearArmor } from './armor.js';
 import { canHealFromHunger, spendHungerForHealing, canSprintWithHunger } from './survival.js';
 import { dropAllInventory } from './drops.js';
 
@@ -57,13 +58,19 @@ function hasGroundBelow(x, y, z) {
 }
 
 /**
- * 웅크린 채 땅 위에 있으면, 이번 이동으로 발밑이 비게 되는 축의 이동을 막는다 (모서리에서 안 떨어짐).
+ * 웅크린 채 땅을 딛고 있으면, 이번 이동으로 발밑(몸 너비 전체)이 비게 되는 축의 이동을 막는다.
+ * 점프를 시작했거나(위로 가는 중) 이미 공중이면 막지 않는다: 공중에서 갑자기 멈추면 어색하다.
+ * NOTE: z 는 x 이동을 마친 자리에서 검사한다 (moveBody 도 x → z 순서로 움직인다).
+ *       두 축을 따로 원래 자리에서만 검사하면, 블록 꼭짓점에서 대각선으로 걸을 때
+ *       x만·z만 갈 때는 둘 다 디딜 곳이 있어 통과하지만 둘을 합친 자리는 허공이라 떨어진다
  */
 function preventSneakFall(dt) {
-  if (!isSneaking() || !player.isOnGround) return;
+  const isJumping = player.velocity.y > 0;
+  if (!isSneaking() || !player.isOnGround || isJumping) return;
   const { x, y, z } = player.position;
   if (!hasGroundBelow(x + player.velocity.x * dt, y, z)) player.velocity.x = 0;
-  if (!hasGroundBelow(x, y, z + player.velocity.z * dt)) player.velocity.z = 0;
+  const nextX = x + player.velocity.x * dt;
+  if (!hasGroundBelow(nextX, y, z + player.velocity.z * dt)) player.velocity.z = 0;
 }
 
 /**
@@ -79,10 +86,10 @@ function updateFov(dt) {
 
 /**
  * 공중에 있는 동안 가장 높았던 곳을 기억했다가, 착지할 때 떨어진 높이만큼 피해를 준다.
- * 물에 빠지면 피해 없이 초기화한다.
+ * 물·용암에 빠지면 낙하 피해 없이 초기화한다 (용암은 대신 화염 피해).
  */
 function updateFallDamage() {
-  if (player.isInWater) {
+  if (player.isInWater || player.isInLava) {
     state.fallStartY = null;
     return;
   }
@@ -149,7 +156,9 @@ function applyMoveInput() {
   player.velocity.z = moveDirection.z;
 
   if (!keys.has('Space')) return;
-  if (player.isInWater) {
+  if (player.isInLava) {
+    player.velocity.y = CONFIG.LAVA_SWIM_UP_SPEED;
+  } else if (player.isInWater) {
     player.velocity.y = CONFIG.SWIM_UP_SPEED;
   } else if (player.isOnGround) {
     player.velocity.y = CONFIG.JUMP_POWER;
@@ -191,16 +200,23 @@ function updateHealing(dt) {
  * 1칸 턱도 못 오르기 때문이다 (장르 관례: 물가로 헤엄치면 기어오른다).
  */
 function climbOutOfWater(isBlockedHorizontally) {
-  if (!player.isInWater || !isBlockedHorizontally) return;
+  // 용암 웅덩이에서도 가장자리로 가면 기어 나올 수 있어야 한다 (못 나오면 갇혀 타 죽는다)
+  const isSwimming = player.isInWater || player.isInLava;
+  if (!isSwimming || !isBlockedHorizontally) return;
   player.velocity.y = Math.max(player.velocity.y, CONFIG.WATER_EXIT_SPEED);
 }
 
-function isCameraInWater() {
-  return isWaterBlock(
+function isCameraIn(isFluidBlock) {
+  return isFluidBlock(
     worldToBlockCoord(camera.position.x),
     worldToBlockCoord(camera.position.y),
     worldToBlockCoord(camera.position.z)
   );
+}
+
+/** 용암에 닿아 있으면 일정 간격으로 화염 피해. */
+function updateLavaDamage(dt) {
+  if (updateLavaBurn(player, dt)) damagePlayer(CONFIG.LAVA_DAMAGE);
 }
 
 export function updatePlayer(dt) {
@@ -212,18 +228,27 @@ export function updatePlayer(dt) {
   const isBlockedHorizontally = moveBody(player, dt);
   climbOutOfWater(isBlockedHorizontally);
   updateFallDamage();
+  updateLavaDamage(dt);
   updateStepSound(dt);
   updateFov(dt);
   updateCameraPosition();
-  setWaterOverlay(isCameraInWater());
+  setWaterOverlay(isCameraIn(isWaterBlock));
+  setLavaOverlay(isCameraIn(isLavaBlock));
 }
 
 /**
  * 피해를 입힌다. 무적 시간 중이면 무시하고, 0 이 되면 가진 아이템을 그 자리에 떨어뜨리고 게임 오버.
+ * @param {{isArmorApplied?: boolean}} options - 몬스터·낙하·용암 피해는 방어구가 줄이고 방어구가 닳는다.
+ *        굶주림처럼 몸 안에서 오는 피해는 false 로 준다
  */
-export function damagePlayer(amount) {
+export function damagePlayer(amount, { isArmorApplied = true } = {}) {
   if (state.invincibleTimerSec > 0 || state.isGameOver) return;
-  state.health = Math.max(0, state.health - amount);
+  const finalAmount = isArmorApplied ? reduceDamageByArmor(amount) : amount;
+  if (isArmorApplied) {
+    wearArmor();
+    updateArmorDisplay();
+  }
+  state.health = Math.max(0, state.health - finalAmount);
   state.invincibleTimerSec = CONFIG.INVINCIBLE_SECONDS;
   state.secondsSinceDamage = 0;
   updateHealthBar();
@@ -234,6 +259,7 @@ export function damagePlayer(amount) {
   }
   state.isGameOver = true;
   dropAllInventory(player.position);
+  updateArmorDisplay();
   playSound('gameOver');
   showGameOver();
 }

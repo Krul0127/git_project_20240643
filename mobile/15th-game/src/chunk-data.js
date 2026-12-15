@@ -17,15 +17,30 @@ export const EMPTY_BLOCK_ID = 0;
 export const BLOCK_TYPE_BY_ID = [null, ...Object.keys(BLOCK_TYPES)];
 export const BLOCK_ID_BY_TYPE = new Map(BLOCK_TYPE_BY_ID.map((blockType, id) => [blockType, id]));
 export const WATER_BLOCK_ID = BLOCK_ID_BY_TYPE.get('water');
-// 블록 번호 → 물의 흐름 단계 (0 = 원천, 1~7 = 흐르는 물). 물이 아니면 -1
+// 블록 번호 → 유체(물·용암)의 흐름 단계 (0 = 원천, 1~ = 흐르는 것). 유체가 아니면 -1
 export const FLUID_LEVEL_BY_ID = new Int8Array(256).fill(-1);
+// 블록 번호 → 유체 종류. 메시·빛 계산이 문자열 비교 없이 번호로 바로 읽는다
+export const FLUID_KIND = { NONE: 0, WATER: 1, LAVA: 2 };
+export const FLUID_KIND_BY_ID = new Uint8Array(256);
 BLOCK_TYPE_BY_ID.forEach((blockType, id) => {
-  if (blockType && BLOCK_TYPES[blockType].fluidLevel !== undefined) FLUID_LEVEL_BY_ID[id] = BLOCK_TYPES[blockType].fluidLevel;
+  if (!blockType || BLOCK_TYPES[blockType].fluidLevel === undefined) return;
+  FLUID_LEVEL_BY_ID[id] = BLOCK_TYPES[blockType].fluidLevel;
+  FLUID_KIND_BY_ID[id] = BLOCK_TYPES[blockType].fluidKind === 'lava' ? FLUID_KIND.LAVA : FLUID_KIND.WATER;
 });
 
-/** 물(원천·흐르는 물)인가. */
+/** 유체(물·용암, 원천·흐르는 것)인가. 부딪히지 않고 조준·아이템 대상이 아니다. */
 export function isFluidType(blockType) {
   return blockType !== null && blockType !== undefined && BLOCK_TYPES[blockType].fluidLevel !== undefined;
+}
+
+/** 물(원천·흐르는 물)인가. */
+export function isWaterType(blockType) {
+  return isFluidType(blockType) && BLOCK_TYPES[blockType].fluidKind === 'water';
+}
+
+/** 용암(원천·흐르는 용암)인가. */
+export function isLavaType(blockType) {
+  return isFluidType(blockType) && BLOCK_TYPES[blockType].fluidKind === 'lava';
 }
 
 /** 청크 안 좌표(0 ~ CHUNK_SIZE-1)를 배열 번호로. */

@@ -43,7 +43,7 @@ export const CONFIG = {
   MAX_TERRAIN_HEIGHT: 56,
   MIN_TERRAIN_HEIGHT: 35,
   NOISE_SCALE: 0.03,
-  WORLD_SEED: 12345,           // 저장 데이터는 "자연 지형과의 차이"만 담으므로 바꾸면 기존 저장이 어긋난다
+  WORLD_SEED: 12345,           // 처음 state 값일 뿐, 시작할 때 main.js 가 무작위 시드로 바꾼다
   SNOW_HEIGHT: 50,
   DIRT_DEPTH: 3,
   UNBREAKABLE_Y: 0,            // 맨 바닥 층을 부수면 세상 밖으로 떨어지므로 보호한다
@@ -67,6 +67,18 @@ export const CONFIG = {
   COAL_ORE_CHANCE: 0.012,
   IRON_ORE_CHANCE: 0.006,
   IRON_ORE_MAX_Y: 44,          // 철은 깊은 곳에만
+  DIAMOND_ORE_CHANCE: 0.0015,  // 돌 칸마다. 석탄·철 확률 구간 뒤에 붙여 기존 광석 자리는 바뀌지 않는다 (Part 23)
+  DIAMOND_ORE_MAX_Y: 16,       // 다이아몬드는 아주 깊은 곳에만
+
+  // --- 지하 돌방 (Part 24) ---
+  DUNGEON_CHANCE: 0.06,        // 청크마다 돌방이 생길 확률 (지하라 눈에 띄는 비율은 이보다 낮다)
+  DUNGEON_MIN_Y: 12,           // 방 바닥(벽 포함) 가장 낮은 높이. 용암 웅덩이(10 이하) 위
+  DUNGEON_MAX_Y: 40,           // 방 천장(벽 포함) 가장 높은 높이
+  DUNGEON_ROOM_SIZE: { width: 5, height: 4, depth: 5 }, // 비워 두는 안쪽 크기. 벽·바닥·천장이 1칸씩 둘러싼다
+  DUNGEON_MIN_COVER: 3,        // 방 천장 위로 최소 이만큼 땅이 덮여 있어야 만든다 (언덕 옆구리로 드러나지 않게)
+  DUNGEON_MOSS_RATIO: 0.4,     // 벽·바닥 중 이끼 낀 조약돌 비율 (나머지는 조약돌)
+  DUNGEON_LOOT_ROLLS_MIN: 3,   // 전리품 상자에 들어가는 아이템 묶음 수
+  DUNGEON_LOOT_ROLLS_MAX: 6,
 
   // --- 플레이어 ---
   PLAYER_EYE_HEIGHT: 1.6,
@@ -90,6 +102,11 @@ export const CONFIG = {
 
   // --- 채굴·핫바 ---
   HOTBAR_SLOT_COUNT: 9,
+  HUD_ICON_COUNT: 10,              // 체력·방어력·배고픔 아이콘 칸 수 (한 칸 = 최대값 / 10, 반 칸까지 보인다)
+  HUD_ARMOR_MAX_DEFENSE: 20,       // 방어력 아이콘 10칸이 가득 차는 방어력 (다이아몬드 한 벌)
+  CRAFTING_GRID_SMALL_SIZE: 2,     // 인벤토리만 연 제작 격자 (2×2)
+  CRAFTING_GRID_TABLE_SIZE: 3,     // 제작대 제작 격자 (3×3)
+  CRAFTING_GRID_MAX_CELLS: 9,
   INVENTORY_SIZE: 36,             // 0~8 핫바, 9~35 가방
   MAX_STACK_SIZE: 64,
   TABLE_REACH_DISTANCE: 4,        // 제작대가 이 거리 안에 있어야 제작대 레시피를 쓸 수 있다
@@ -123,6 +140,18 @@ export const CONFIG = {
   WATER_EXIT_SPEED: 9,          // 물속에서 벽으로 헤엄치면 이 속도로 솟아 1칸 턱을 넘는다 (점프 8 로는 수면에서 살짝 모자람)
   FLUID_TICK_SECONDS: 0.25,     // 물이 한 칸 흐르는 간격
   MAX_FLUID_UPDATES_PER_TICK: 256, // 한꺼번에 많이 흘러도 프레임이 끊기지 않게 나눈다
+
+  // --- 용암 (Part 21) ---
+  LAVA_TICK_SECONDS: 1.5,          // 용암이 한 칸 흐르는 간격 (물 0.25초보다 훨씬 느리다: 피할 시간을 준다)
+  LAVA_MOVE_SCALE: 0.35,           // 용암 속 수평 이동 비율 (플레이어·몹 공통)
+  LAVA_GRAVITY_SCALE: 0.2,
+  LAVA_MAX_SINK_SPEED: 1,
+  LAVA_SWIM_UP_SPEED: 2,           // 물(4)보다 느리게 떠오른다
+  LAVA_DAMAGE: 6,
+  LAVA_DAMAGE_INTERVAL_SECONDS: 0.5, // 플레이어는 피해 뒤 무적 시간(1초) 때문에 실제로는 1초마다 받는다
+  LAVA_POOL_MAX_Y: 10,             // 이 높이 이하의 동굴 빈칸은 용암으로 찬다 (깊은 동굴 바닥 웅덩이)
+  GRAVEL_NOISE_SCALE: 0.09,
+  GRAVEL_THRESHOLD: 0.7,           // 클수록 자갈 덩어리가 작고 드물다 (돌 층에만 생긴다. 0.7 ≈ 돌의 5% 안팎)
 
   // --- 파편 ---
   PARTICLE_COUNT: 12,
@@ -158,6 +187,35 @@ export const CONFIG = {
   MOB_DETOUR_SECONDS: 1.2,      // 벽·낭떠러지 앞에서 옆으로 돌아가는 시간. 그동안 돌던 쪽을 바꾸지 않는다
   MOB_SWIM_UP_SPEED: 1.5,       // 물에서 떠오르는 속도 (크면 수면 위로 튀어 오른다)
 
+  // --- 돌진꾼 (Part 20 3단계, 밤 적대 몹) ---
+  CHARGER_NIGHT_COUNT: 2,              // 밤에 플레이어 주변에 유지되는 마릿수
+  CHARGER_CAVE_COUNT: 2,               // 낮에 플레이어가 동굴에 있을 때의 마릿수 (동굴 밖이면 0)
+  CHARGER_SPAWN_INTERVAL_SECONDS: 6,
+  CHARGER_SPAWN_TRIES: 8,              // 한 번 생성할 때 자리를 찾아보는 횟수
+  CHARGER_SPAWN_MIN_DISTANCE: 14,      // 돌진 시작 거리보다 멀어야 생기자마자 달려들지 않는다
+  CHARGER_SPAWN_MAX_DISTANCE: 26,
+  CHARGER_CAVE_SPAWN_MIN_DISTANCE: 8,  // 동굴은 좁아 지표보다 가까이에서 찾는다
+  CHARGER_CAVE_SPAWN_MAX_DISTANCE: 16,
+  CHARGER_CAVE_SEARCH_HEIGHT: 6,       // 플레이어 발 높이 위아래로 빈칸을 찾는 범위
+  CHARGER_CAVE_MIN_DEPTH: 4,           // 자연 지표보다 이만큼 아래여야 동굴로 본다
+  CHARGER_DESPAWN_DISTANCE: 48,
+  CHARGER_MAX_HEALTH: 40,
+  CHARGER_KNOCKBACK: 3,
+  CHARGER_SCORE: 2,                    // 좀비(1)보다 위험하므로 점수를 더 준다
+  CHARGER_WIDTH: 0.9,                  // 1 미만이어야 1칸 통로를 지나간다
+  CHARGER_HEIGHT: 1.3,
+  CHARGER_WALK_SPEED: 1.2,
+  CHARGER_CHARGE_SPEED: 9,             // 달리는 플레이어(6.5)보다 빠르다: 뒤로 도망치지 말고 옆으로 피해야 한다
+  CHARGER_TRIGGER_DISTANCE: 7,         // 이 거리 안에 들어오면 돌진 준비
+  CHARGER_TRIGGER_MAX_HEIGHT_DIFF: 1.5,
+  CHARGER_WINDUP_SECONDS: 0.8,         // 예고 시간. 이 동안 옆으로 비켜서면 피할 수 있다
+  CHARGER_CHARGE_SECONDS: 1.2,         // 최대 돌진 시간 (약 10칸)
+  CHARGER_STUN_SECONDS: 2,             // 벽에 부딪힌 뒤 기절: 반격할 기회
+  CHARGER_RECOVER_SECONDS: 1.2,        // 돌진이 끝나거나 맞은 뒤 다시 쫓기까지
+  CHARGER_HIT_DISTANCE: 1.0,
+  CHARGER_DAMAGE: 20,
+  CHARGER_PLAYER_LIFT: 5,              // 맞은 플레이어가 살짝 튀어 오른다
+
   // --- 양 (Part 20 2단계, 평화 동물) ---
   SHEEP_MAX_COUNT: 6,              // 플레이어 주변에 함께 있을 수 있는 최대 마릿수
   SHEEP_SPAWN_INTERVAL_SECONDS: 4,
@@ -177,6 +235,42 @@ export const CONFIG = {
   SHEEP_KNOCKBACK: 3,
   SHEEP_WOOL_DROP_MIN: 1,
   SHEEP_WOOL_DROP_MAX: 2,
+  SHEEP_SHEAR_WOOL_MIN: 1,         // 가위로 깎을 때 나오는 양털 (Part 22)
+  SHEEP_SHEAR_WOOL_MAX: 3,
+  SHEEP_WOOL_REGROW_SECONDS: 60,   // 털을 깎인 뒤 다시 자라기까지
+  SHEARED_SHEEP_COLOR: 0xc49c86,   // 털 깎인 몸통·꼬리 색 (분홍빛 맨살: 털 색과 한눈에 구분되게)
+
+  // --- 농사 (Part 22) ---
+  TALL_GRASS_CHANCE: 0.12,         // 잔디 기둥마다 잡초가 날 확률
+  SEED_DROP_CHANCE: 0.25,          // 잡초를 부술 때 씨앗이 나올 확률
+  FARM_TICK_SECONDS: 5,            // 경작지 수분·작물 성장을 검사하는 간격
+  FARMLAND_WATER_RADIUS: 4,        // 경작지와 같은 높이·한 칸 위에서 이 거리(가로·세로) 안에 물이 있으면 젖는다
+  WHEAT_GROWTH_CHANCE: 0.35,       // 젖은 경작지 위 밀이 검사 한 번에 한 단계 자랄 확률 (평균 약 14초 / 단계)
+  FARMLAND_REVERT_CHANCE: 0.25,    // 마르고 작물도 없는 경작지가 검사 한 번에 흙으로 돌아갈 확률 (괭이질 직후 바로 되돌지 않게)
+  WHEAT_SEED_DROP_MIN: 1,          // 다 자란 밀을 거둘 때 밀 1개와 함께 나오는 씨앗
+  WHEAT_SEED_DROP_MAX: 3,
+  SHEARS_DURABILITY: 120,
+  BREAD_HUNGER: 40,
+  PLANT_ALPHA_TEST: 0.5,           // 잡초·작물 그림에서 이보다 투명한 픽셀은 그리지 않는다
+
+  // --- 방어구 (Part 23) ---
+  ARMOR_REDUCTION_PER_POINT: 0.04, // 방어력 1 당 줄어드는 피해 비율 (다이아몬드 한 벌 20 → 80%)
+  ARMOR_MAX_REDUCTION: 0.8,        // 아무리 입어도 피해가 0 이 되지는 않게
+
+  // --- 활과 화살 (Part 23) ---
+  FLINT_DROP_CHANCE: 0.15,         // 자갈을 캘 때 자갈 대신 부싯돌이 나올 확률
+  BOW_DURABILITY: 200,
+  BOW_MIN_CHARGE_SECONDS: 0.2,     // 이보다 짧게 당겼다 놓으면 쏘지 않는다 (우클릭 한 번에 화살이 새지 않게)
+  BOW_FULL_CHARGE_SECONDS: 1.0,    // 이만큼 당기면 가장 멀리·세게
+  BOW_PULL_DISTANCE: 0.18,         // 다 당겼을 때 손이 몸 쪽으로 당겨지는 거리 (손 장면 단위)
+  ARROW_MIN_SPEED: 12,             // 초당 블록. 살짝 당기면 가까이 떨어진다
+  ARROW_MAX_SPEED: 45,             // 한 프레임(최대 0.05초)에 2칸 넘게 날아가므로 선분으로 충돌을 본다
+  ARROW_MIN_DAMAGE: 6,
+  ARROW_MAX_DAMAGE: 30,            // 다 당긴 화살 두 발이면 좀비(50) 처치
+  ARROW_GRAVITY: 15,               // 플레이어 중력(20)보다 약하게: 멀리 날아가는 느낌
+  ARROW_MAX_FLIGHT_SECONDS: 6,     // 아무것도 못 맞히고 날아가는 화살 정리
+  ARROW_STUCK_SECONDS: 10,         // 블록에 꽂힌 화살이 남아 있는 시간
+  ARROW_LENGTH: 0.6,
 
   // --- 체력 ---
   PLAYER_MAX_HEALTH: 100,
@@ -199,16 +293,39 @@ export const CONFIG = {
   // --- 화로·상자·침대 (Part 19) ---
   SMELT_SECONDS: 5,                 // 아이템 하나를 굽는 시간
   CHEST_SLOT_COUNT: 27,
-  BED_ZOMBIE_CHECK_DISTANCE: 8,     // 이 거리 안에 좀비가 있으면 잘 수 없다
+  BED_ZOMBIE_CHECK_DISTANCE: 8,     // 이 거리 안에 좀비·돌진꾼이 있으면 잘 수 없다
   MESSAGE_SECONDS: 2.5,             // 화면 가운데 알림이 떠 있는 시간
+
+  // --- 떨어지는 블록: 모래·자갈 (Part 21) ---
+  FALLING_BLOCK_GRAVITY: 20,             // 플레이어 중력(GRAVITY)과 같게: 같이 떨어질 때 어긋나 보이지 않게
+  FALLING_BLOCK_MAX_SPEED: 30,           // 블록/초. 높은 곳에서 떨어져도 화면에서 놓치지 않을 속도
+  MAX_FALL_CHECKS_PER_FRAME: 128,        // 한 프레임에 낙하 여부를 검사하는 칸 수 (긴 기둥도 몇 프레임에 나눠 처리)
+
+  // --- F3 디버그 화면 (Part 21) ---
+  DEBUG_REFRESH_SECONDS: 0.25,      // 글자를 다시 쓰는 간격 (매 프레임 쓰면 숫자가 떨려 읽기 어렵다)
+  DEBUG_LIGHT_REFRESH_SECONDS: 1,   // 빛 단계는 청크 하나를 다시 계산해야 해서 더 드물게
 
   // --- 조작·시스템 (Part 15) ---
   MOUSE_SENSITIVITY: 0.002,    // PointerLockControls 의 기본 회전량과 같은 값
   MIN_MOUSE_SENSITIVITY: 0.0005,
   MAX_MOUSE_SENSITIVITY: 0.006,
   DEFAULT_VOLUME: 0.5,
-  SAVE_INTERVAL_SECONDS: 5,    // 위치·체력 자동 저장 주기
-  SAVE_DEBOUNCE_SECONDS: 2.5,  // 블록 변경 등 저장 대기 표시를 묶어서 저장하는 주기 (새로고침 직전 유실은 pagehide·visibilitychange 가 막는다)
+
+  // --- 몹 대기음 (sound.js 합성, mob-sounds.js) ---
+  MOB_SOUND_DISTANCE: 16,                 // 이보다 먼 몹은 소리를 내지 않는다. 가까울수록 크게 (1 - 거리/이 값)
+  MOB_SOUND_MIN_SECONDS: 6,               // 몹 하나가 다음 대기음을 내기까지 걸리는 시간 범위
+  MOB_SOUND_MAX_SECONDS: 14,
+  MOB_SOUND_GLOBAL_COOLDOWN_SECONDS: 1.5, // 어떤 몹이 소리를 내면 이 시간 동안은 다른 몹이 소리를 내지 않는다 (겹침 방지)
+
+  // --- 배경음악 (music.js 합성) ---
+  MUSIC_VOLUME: 0.22,                     // 효과음 음량(마스터)에 곱해진다. 효과음보다 작게
+  MUSIC_START_DELAY_SECONDS: 4,           // 소리가 처음 허용된 뒤 첫 선율까지
+  MUSIC_REST_MIN_SECONDS: 15,             // 선율 사이 고요한 휴지기
+  MUSIC_REST_MAX_SECONDS: 25,
+  MUSIC_NOTE_SECONDS: 0.9,                // 한 박 길이. 느리고 서정적으로
+  MUSIC_PHRASE_MIN_NOTES: 6,
+  MUSIC_PHRASE_MAX_NOTES: 10,
+  MUSIC_FADE_SECONDS: 1.2,                // BGM 을 끌 때 줄어드는 시간
 };
 
 // PointerLockControls 내부 회전 계수. pointerSpeed = 감도 / 이 값
@@ -216,10 +333,11 @@ export const BASE_MOUSE_SENSITIVITY = 0.002;
 
 // localStorage 키 형식: 프로젝트명:용도:버전
 export const STORAGE_KEYS = {
-  V1_CHANGED_BLOCKS: 'voxelWorld:changedBlocks:v1',
-  V2_SAVE_DATA: 'voxelWorld:saveData:v2',
+  SETTINGS: 'voxelWorld:settings:v1',
+  // 월드 진행을 저장하던 예전 키. 이제 쓰지 않고, 처음 불러올 때 지운다 (storage.js)
+  LEGACY_V1_CHANGED_BLOCKS: 'voxelWorld:changedBlocks:v1',
+  LEGACY_V2_SAVE_DATA: 'voxelWorld:saveData:v2',
 };
-export const SAVE_VERSION = 2;
 
 export const TEXTURE_FOLDER = 'assets/textures/';
 
@@ -227,25 +345,39 @@ export const TEXTURE_FOLDER = 'assets/textures/';
  * 블록 종류. 블록은 그대로 아이템이기도 하다 (핫바에 들고 설치).
  * color: 텍스처 로딩 실패 시 색이자 파편 색
  * hardnessSec: 맨손으로 캐는 시간. 맞는 도구(toolKind)면 도구 speed 로 나눈다
- * requiredTier: 이 등급 이상의 곡괭이로 캐야 drop 이 나온다 (나무 1, 돌 2, 철 3)
+ * requiredTier: 이 등급 이상의 곡괭이로 캐야 drop 이 나온다 (나무 1, 돌 2, 철 3, 다이아몬드 4)
+ * replaceDrop: { itemType, chance } 확률로 drop 대신 나오는 아이템 (자갈 → 부싯돌)
  * drop: 캤을 때 떨어지는 아이템 (null 이면 없음)
  * lightLevel: 스스로 내는 빛 (없으면 0)
- * shape: 정육면체가 아닌 모양 ('torch' 가는 막대, 'bed' 낮은 판). 모양 크기는 chunk-mesher.js 의 SHAPE_SIZES
+ * shape: 정육면체가 아닌 모양 ('torch' 가는 막대, 'bed' 낮은 판, 'farmland' 살짝 낮은 판, 'cross' X자 판 두 장). 모양 크기는 chunk-mesher.js 의 SHAPE_SIZES
  * isPassable: true 면 몸이 통과한다 (횃불)
  * container: 'chest' / 'furnace' 면 우클릭으로 여는 보관함 (containers.js)
  * bonusDrop: { itemType, chance } 캘 때 확률로 더 떨어지는 아이템
- * fluidLevel: 물이면 흐름 단계 (0 = 원천)
+ * fluidLevel: 물·용암이면 흐름 단계 (0 = 원천)
+ * fluidKind: 'water' / 'lava' (fluidLevel 이 있는 블록만)
+ * hasGravity: true 면 아래가 비면 떨어진다 (모래·자갈, falling-blocks.js)
+ * isBlockOnly: true 면 아이템이 아니다 (인벤토리에 넣거나 설치할 수 없다: 잡초·작물·경작지)
+ * extraDrop: { itemType, minCount, maxCount } 캘 때 함께 떨어지는 아이템 (다 자란 밀의 씨앗)
+ * cropStage: 밀 성장 단계 (0 ~ MAX_WHEAT_STAGE)
  */
 export const BLOCK_TYPES = {
   grass: { name: '잔디', color: 0x5fa83a, top: 'grass-top.png', side: 'grass-side.png', bottom: 'dirt.png', hardnessSec: 0.9, toolKind: 'shovel', drop: 'dirt' },
   dirt: { name: '흙', color: 0x865c3a, top: 'dirt.png', side: 'dirt.png', bottom: 'dirt.png', hardnessSec: 0.75, toolKind: 'shovel', drop: 'dirt' },
-  sand: { name: '모래', color: 0xdecf9f, top: 'sand.png', side: 'sand.png', bottom: 'sand.png', hardnessSec: 0.75, toolKind: 'shovel', drop: 'sand' },
+  sand: { name: '모래', color: 0xdecf9f, top: 'sand.png', side: 'sand.png', bottom: 'sand.png', hardnessSec: 0.75, toolKind: 'shovel', drop: 'sand', hasGravity: true },
+  gravel: { name: '자갈', color: 0x7a7672, top: 'gravel.png', side: 'gravel.png', bottom: 'gravel.png', hardnessSec: 0.9, toolKind: 'shovel', drop: 'gravel', hasGravity: true, replaceDrop: { itemType: 'flint', chance: CONFIG.FLINT_DROP_CHANCE } },
   snow: { name: '눈', color: 0xf2f6fa, top: 'snow.png', side: 'snow.png', bottom: 'snow.png', hardnessSec: 0.5, toolKind: 'shovel', drop: 'snow' },
   stone: { name: '돌', color: 0x87878c, top: 'stone.png', side: 'stone.png', bottom: 'stone.png', hardnessSec: 7.5, toolKind: 'pickaxe', requiredTier: 1, drop: 'stone' },
   coal_ore: { name: '석탄 광석', color: 0x4a4a4e, top: 'coal-ore.png', side: 'coal-ore.png', bottom: 'coal-ore.png', hardnessSec: 12, toolKind: 'pickaxe', requiredTier: 1, drop: 'coal' },
   iron_ore: { name: '철 광석', color: 0x9a8a80, top: 'iron-ore.png', side: 'iron-ore.png', bottom: 'iron-ore.png', hardnessSec: 12, toolKind: 'pickaxe', requiredTier: 2, drop: 'iron_ore' },
+  // 철 곡괭이 이상으로 캐야 다이아몬드가 나온다 (화로 없이 바로 보석)
+  diamond_ore: { name: '다이아몬드 광석', color: 0x5cdbd5, top: 'diamond-ore.png', side: 'diamond-ore.png', bottom: 'diamond-ore.png', hardnessSec: 15, toolKind: 'pickaxe', requiredTier: 3, drop: 'diamond' },
   log: { name: '통나무', color: 0x664c2e, top: 'log-top.png', side: 'log-side.png', bottom: 'log-top.png', hardnessSec: 3, toolKind: 'axe', drop: 'log' },
   leaves: { name: '나뭇잎', color: 0x3a7d30, top: 'leaves.png', side: 'leaves.png', bottom: 'leaves.png', hardnessSec: 0.3, toolKind: 'sword', drop: null, bonusDrop: { itemType: 'apple', chance: 0.08 } },
+  // 경작지: 괭이로 잔디·흙을 갈아 만든다. 물이 가까우면 젖은 경작지가 된다 (farming.js). 캐면 흙
+  farmland: { name: '경작지', color: 0x845c3a, top: 'farmland.png', side: 'dirt.png', bottom: 'dirt.png', hardnessSec: 0.75, toolKind: 'shovel', drop: 'dirt', shape: 'farmland', isBlockOnly: true },
+  farmland_wet: { name: '젖은 경작지', color: 0x54382a, top: 'farmland-wet.png', side: 'dirt.png', bottom: 'dirt.png', hardnessSec: 0.75, toolKind: 'shovel', drop: 'dirt', shape: 'farmland', isBlockOnly: true },
+  // 잡초: 잔디 위에 자연히 난다. 몸이 통과하고 바로 부서지며, 확률로 씨앗이 나온다
+  tall_grass: { name: '잡초', color: 0x58a034, top: 'tall-grass.png', side: 'tall-grass.png', bottom: 'tall-grass.png', hardnessSec: 0, toolKind: null, drop: null, bonusDrop: { itemType: 'wheat_seeds', chance: CONFIG.SEED_DROP_CHANCE }, shape: 'cross', isPassable: true, isBlockOnly: true },
   wood: { name: '널빤지', color: 0xa8783f, top: 'wood.png', side: 'wood.png', bottom: 'wood.png', hardnessSec: 3, toolKind: 'axe', drop: 'wood' },
   crafting_table: { name: '제작대', color: 0x9a6b3c, top: 'crafting-table-top.png', side: 'crafting-table-side.png', bottom: 'wood.png', hardnessSec: 3.75, toolKind: 'axe', drop: 'crafting_table' },
   brick: { name: '벽돌', color: 0xaa4637, top: 'brick.png', side: 'brick.png', bottom: 'brick.png', hardnessSec: 10, toolKind: 'pickaxe', requiredTier: 1, drop: 'brick' },
@@ -253,14 +385,39 @@ export const BLOCK_TYPES = {
   furnace: { name: '화로', color: 0x6e6e72, top: 'furnace-top.png', side: 'furnace-side.png', bottom: 'furnace-top.png', hardnessSec: 10, toolKind: 'pickaxe', requiredTier: 1, drop: 'furnace', container: 'furnace' },
   chest: { name: '상자', color: 0x9a6b3c, top: 'chest-top.png', side: 'chest-side.png', bottom: 'chest-top.png', hardnessSec: 3.75, toolKind: 'axe', drop: 'chest', container: 'chest' },
   bed: { name: '침대', color: 0xb83a3a, top: 'bed-top.png', side: 'bed-side.png', bottom: 'wood.png', hardnessSec: 0.3, toolKind: null, drop: 'bed', shape: 'bed' },
-  water: { name: '물', color: 0x3a7bd5, fluidLevel: 0 }, // 원천 물. 반투명 단색. 충돌·조준·아이템 대상이 아니다
+  // 지하 돌방의 벽·바닥 (Part 24). 조약돌과 같은 단단함
+  mossy_cobblestone: { name: '이끼 낀 조약돌', color: 0x5f7a52, top: 'mossy-cobblestone.png', side: 'mossy-cobblestone.png', bottom: 'mossy-cobblestone.png', hardnessSec: 7.5, toolKind: 'pickaxe', requiredTier: 1, drop: 'mossy_cobblestone' },
+  cobblestone: { name: '조약돌', color: 0x7b7b80, top: 'cobblestone.png', side: 'cobblestone.png', bottom: 'cobblestone.png', hardnessSec: 7.5, toolKind: 'pickaxe', requiredTier: 1, drop: 'cobblestone' },
+  // 가장 단단한 블록: 철 곡괭이로만 캔다 (용암 원천을 물로 굳힌 것)
+  obsidian: { name: '흑요석', color: 0x1e1528, top: 'obsidian.png', side: 'obsidian.png', bottom: 'obsidian.png', hardnessSec: 60, toolKind: 'pickaxe', requiredTier: 3, drop: 'obsidian' },
+  water: { name: '물', color: 0x3a7bd5, fluidLevel: 0, fluidKind: 'water' }, // 원천 물. 반투명 단색. 충돌·조준·아이템 대상이 아니다
+  // 원천 용암. 물과 달리 불투명한 텍스처로 그리고 스스로 빛난다. 충돌·조준·아이템 대상이 아니다
+  lava: { name: '용암', color: 0xe8581c, top: 'lava.png', side: 'lava.png', bottom: 'lava.png', fluidLevel: 0, fluidKind: 'lava', lightLevel: 15 },
 };
 
-// 흐르는 물: 단계 1~MAX_FLOW_LEVEL (클수록 원천에서 멀고 수면이 낮다). 아이템이 아니고, 물처럼 헤엄친다.
+// 흐르는 물·용암: 단계 1~최대 (클수록 원천에서 멀고 수면이 낮다). 아이템이 아니고, 원천처럼 헤엄친다.
 // NOTE: 블록 데이터는 칸마다 종류 번호 하나뿐이라 흐름 단계를 종류로 나눠 담는다 (fluids.js)
 export const MAX_FLOW_LEVEL = 7;
+export const MAX_LAVA_FLOW_LEVEL = 3;  // 용암은 물보다 짧게 번진다
 for (let level = 1; level <= MAX_FLOW_LEVEL; level++) {
-  BLOCK_TYPES[`water_flow_${level}`] = { name: '흐르는 물', color: BLOCK_TYPES.water.color, fluidLevel: level };
+  BLOCK_TYPES[`water_flow_${level}`] = { name: '흐르는 물', color: BLOCK_TYPES.water.color, fluidLevel: level, fluidKind: 'water' };
+}
+for (let level = 1; level <= MAX_LAVA_FLOW_LEVEL; level++) {
+  BLOCK_TYPES[`lava_flow_${level}`] = { ...BLOCK_TYPES.lava, name: '흐르는 용암', fluidLevel: level };
+}
+
+// 밀 작물: wheat_0(갓 심음) ~ wheat_3(다 자람). 단계를 종류로 나눠 담는다 (물 흐름 단계와 같은 방식).
+// 덜 자란 밀을 캐면 씨앗만 돌려받고, 다 자란 밀은 밀 1개 + 씨앗 몇 개
+export const MAX_WHEAT_STAGE = 3;
+for (let stage = 0; stage <= MAX_WHEAT_STAGE; stage++) {
+  const isRipe = stage === MAX_WHEAT_STAGE;
+  BLOCK_TYPES[`wheat_${stage}`] = {
+    name: isRipe ? '다 자란 밀' : '밀', color: isRipe ? 0xd8b04c : 0x68a83c,
+    top: `wheat-${stage}.png`, side: `wheat-${stage}.png`, bottom: `wheat-${stage}.png`,
+    hardnessSec: 0, toolKind: null, drop: isRipe ? 'wheat' : 'wheat_seeds',
+    extraDrop: isRipe ? { itemType: 'wheat_seeds', minCount: CONFIG.WHEAT_SEED_DROP_MIN, maxCount: CONFIG.WHEAT_SEED_DROP_MAX } : null,
+    shape: 'cross', isPassable: true, isBlockOnly: true, cropStage: stage,
+  };
 }
 
 // 도구 재료 등급. speed: 맞는 블록을 캘 때 맨손 대비 몇 배 빠른지
@@ -268,6 +425,7 @@ const TOOL_MATERIALS = {
   wooden: { name: '나무', tier: 1, speed: 4, durability: 60, damageBonus: 0, ingredient: 'wood', color: 0xa8783f },
   stone: { name: '돌', tier: 2, speed: 6, durability: 130, damageBonus: 3, ingredient: 'stone', color: 0x87878c },
   iron: { name: '철', tier: 3, speed: 8, durability: 250, damageBonus: 6, ingredient: 'iron_ingot', color: 0xd7d7de },
+  diamond: { name: '다이아몬드', tier: 4, speed: 10, durability: 1000, damageBonus: 9, ingredient: 'diamond', color: 0x5cdbd5 },
 };
 
 // 도구 모양별 이름·기본 공격력·재료 개수
@@ -276,11 +434,13 @@ const TOOL_KINDS = {
   axe: { name: '도끼', baseDamage: 15, materialCount: 3, stickCount: 2 },
   shovel: { name: '삽', baseDamage: 11, materialCount: 1, stickCount: 2 },
   sword: { name: '검', baseDamage: 20, materialCount: 2, stickCount: 1 },
+  hoe: { name: '괭이', baseDamage: 10, materialCount: 2, stickCount: 2 }, // 우클릭으로 잔디·흙을 경작지로 간다
 };
 
 /**
  * 블록이 아닌 아이템 (재료·도구). icon 은 assets/textures 안의 투명 배경 그림.
  * tool: { kind, tier, speed, durability, attackDamage }
+ * armor: { slotIndex, defense, durability } 입는 방어구 (ARMOR_PIECES)
  * food: { hunger } 먹으면 채워지는 배고픔
  */
 export const ITEM_TYPES = {
@@ -290,6 +450,22 @@ export const ITEM_TYPES = {
   apple: { name: '사과', icon: 'apple.png', color: 0xd0302a, maxStack: 64, food: { hunger: 20 } },
   baked_apple: { name: '구운 사과', icon: 'baked-apple.png', color: 0x9a4a20, maxStack: 64, food: { hunger: 35 } },
   wool: { name: '양털', icon: 'wool.png', color: 0xeae2c8, maxStack: 64 },
+  wheat_seeds: { name: '밀 씨앗', icon: 'wheat-seeds.png', color: 0x60963a, maxStack: 64 }, // 경작지에 우클릭으로 심는다
+  wheat: { name: '밀', icon: 'wheat.png', color: 0xdcb854, maxStack: 64 },
+  bread: { name: '빵', icon: 'bread.png', color: 0xc8843e, maxStack: 64, food: { hunger: CONFIG.BREAD_HUNGER } },
+  // 가위: 양을 우클릭해 죽이지 않고 털을 깎는다. 쓸 때마다 내구도가 닳는다
+  shears: {
+    name: '가위', icon: 'shears.png', color: 0xd6d6de, maxStack: 1,
+    tool: { kind: 'shears', tier: 0, speed: 1, durability: CONFIG.SHEARS_DURABILITY, attackDamage: CONFIG.HAND_ATTACK_DAMAGE },
+  },
+  diamond: { name: '다이아몬드', icon: 'diamond.png', color: 0x5cdbd5, maxStack: 64 },
+  flint: { name: '부싯돌', icon: 'flint.png', color: 0x46464c, maxStack: 64 },
+  arrow: { name: '화살', icon: 'arrow.png', color: 0x7c5934, maxStack: 64 },
+  // 활: 우클릭을 누르고 있으면 당기고, 떼면 화살 하나를 쏜다 (bow.js). 쏠 때마다 내구도가 닳는다
+  bow: {
+    name: '활', icon: 'bow.png', color: 0x7c5934, maxStack: 1,
+    tool: { kind: 'bow', tier: 0, speed: 1, durability: CONFIG.BOW_DURABILITY, attackDamage: CONFIG.HAND_ATTACK_DAMAGE },
+  },
 };
 for (const [materialKey, material] of Object.entries(TOOL_MATERIALS)) {
   for (const [kindKey, kind] of Object.entries(TOOL_KINDS)) {
@@ -323,6 +499,11 @@ export const RECIPES = [
   { result: 'chest', count: 1, ingredients: { wood: 8 }, needsTable: true },
   // 나뭇잎은 캐도 나오지 않으므로 나무로만 만든다
   { result: 'bed', count: 1, ingredients: { wool: 3, wood: 3 }, needsTable: true },
+  { result: 'bread', count: 1, ingredients: { wheat: 3 }, needsTable: false },
+  { result: 'shears', count: 1, ingredients: { iron_ingot: 2 }, needsTable: false },
+  // 실·깃털을 줄 동물이 없어 활은 실 대신 양털, 화살은 깃털 없이 만든다
+  { result: 'bow', count: 1, ingredients: { stick: 3, wool: 3 }, needsTable: true },
+  { result: 'arrow', count: 4, ingredients: { flint: 1, stick: 1 }, needsTable: false },
 ];
 for (const [materialKey, material] of Object.entries(TOOL_MATERIALS)) {
   for (const [kindKey, kind] of Object.entries(TOOL_KINDS)) {
@@ -334,6 +515,54 @@ for (const [materialKey, material] of Object.entries(TOOL_MATERIALS)) {
     });
   }
 }
+
+// ===== 방어구 (Part 23) =====
+// 부위: slotIndex 는 state.armor 의 칸 (0 투구 ~ 3 부츠). durabilityBase × 재료 배수 = 내구도
+export const ARMOR_PIECES = {
+  helmet: { name: '투구', slotIndex: 0, materialCount: 5, durabilityBase: 11 },
+  chestplate: { name: '흉갑', slotIndex: 1, materialCount: 8, durabilityBase: 16 },
+  leggings: { name: '각반', slotIndex: 2, materialCount: 7, durabilityBase: 15 },
+  boots: { name: '부츠', slotIndex: 3, materialCount: 4, durabilityBase: 13 },
+};
+export const ARMOR_SLOT_COUNT = 4;
+// 재료별 부위 방어력 [투구, 흉갑, 각반, 부츠]. 한 벌 합: 양털 7, 철 15, 다이아몬드 20
+const ARMOR_MATERIALS = {
+  wool: { name: '양털', ingredient: 'wool', defenseBySlot: [1, 3, 2, 1], durabilityMultiplier: 5, color: 0xeae2c8 },
+  iron: { name: '철', ingredient: 'iron_ingot', defenseBySlot: [2, 6, 5, 2], durabilityMultiplier: 15, color: 0xd7d7de },
+  diamond: { name: '다이아몬드', ingredient: 'diamond', defenseBySlot: [3, 8, 6, 3], durabilityMultiplier: 33, color: 0x5cdbd5 },
+};
+for (const [materialKey, material] of Object.entries(ARMOR_MATERIALS)) {
+  for (const [pieceKey, piece] of Object.entries(ARMOR_PIECES)) {
+    const itemType = `${materialKey}_${pieceKey}`;
+    ITEM_TYPES[itemType] = {
+      name: `${material.name} ${piece.name}`,
+      icon: `${materialKey}-${pieceKey}.png`,
+      color: material.color,
+      maxStack: 1,
+      armor: {
+        slotIndex: piece.slotIndex,
+        defense: material.defenseBySlot[piece.slotIndex],
+        durability: piece.durabilityBase * material.durabilityMultiplier,
+      },
+    };
+    RECIPES.push({ result: itemType, count: 1, ingredients: { [material.ingredient]: piece.materialCount }, needsTable: true });
+  }
+}
+
+/**
+ * 돌방 전리품 상자 표 (Part 24). 묶음마다 weight 비율로 하나를 뽑아 minCount~maxCount 개를 빈칸에 넣는다.
+ * 다이아몬드는 드물게, 생존에 바로 쓰는 것(빵·화살·씨앗)은 흔하게
+ */
+export const DUNGEON_LOOT_TABLE = [
+  { itemType: 'iron_ingot', weight: 10, minCount: 1, maxCount: 4 },
+  { itemType: 'diamond', weight: 3, minCount: 1, maxCount: 2 },
+  { itemType: 'wheat_seeds', weight: 10, minCount: 2, maxCount: 6 },
+  { itemType: 'bread', weight: 10, minCount: 1, maxCount: 3 },
+  { itemType: 'arrow', weight: 8, minCount: 4, maxCount: 12 },
+  { itemType: 'flint', weight: 6, minCount: 1, maxCount: 4 },
+  { itemType: 'coal', weight: 8, minCount: 2, maxCount: 6 },
+  { itemType: 'apple', weight: 5, minCount: 1, maxCount: 3 },
+];
 
 // 화로에서 굽기: 재료 1개 → 결과 1개
 export const SMELTING_RECIPES = {

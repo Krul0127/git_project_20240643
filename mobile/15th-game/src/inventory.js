@@ -1,14 +1,14 @@
 /**
  * inventory.js
  * 역할: 인벤토리 36칸(0~8 핫바, 9~35 가방) 관리 — 넣기, 쓰기, 개수 세기, 칸 바꾸기, 도구 내구도.
- * 칸 형식: { itemType, count, durability? } 또는 빈칸 null. durability 는 도구에만 있다.
+ * 칸 형식: { itemType, count, durability? } 또는 빈칸 null. durability 는 도구·방어구에만 있다.
  */
 import { state } from './state.js';
-import { getMaxStack, getToolInfo, isPlaceableBlock } from './items.js';
+import { getMaxStack, getMaxDurability, isPlaceableBlock } from './items.js';
 
 function createSlot(itemType, count) {
-  const tool = getToolInfo(itemType);
-  return tool ? { itemType, count, durability: tool.durability } : { itemType, count };
+  const maxDurability = getMaxDurability(itemType);
+  return maxDurability ? { itemType, count, durability: maxDurability } : { itemType, count };
 }
 
 /**
@@ -32,6 +32,21 @@ export function addItem(itemType, count = 1) {
     remaining -= added;
   }
   return remaining;
+}
+
+/**
+ * 칸 하나(내구도 포함)를 그대로 인벤토리에 넣는다. 같은 종류 칸에 먼저 합치고(내구도 없는 것만), 남으면 빈칸에 둔다.
+ * 제작 격자를 닫을 때 재료를 돌려보내는 데 쓴다 (addItem 은 도구의 닳은 내구도를 새것으로 바꿔 버린다).
+ * @returns {object|null} 자리가 없어 못 넣은 나머지 칸 (전부 넣었으면 null)
+ */
+export function storeSlot(item) {
+  const rest = { ...item };
+  if (rest.durability === undefined) rest.count = addItem(rest.itemType, rest.count);
+  if (rest.count === 0) return null;
+  const emptyIndex = state.inventory.indexOf(null);
+  if (emptyIndex === -1) return rest;
+  state.inventory[emptyIndex] = rest;
+  return null;
 }
 
 /** 넣을 자리가 있는가 (떨어진 아이템을 주울지 판단). */

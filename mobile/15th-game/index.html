@@ -19,98 +19,143 @@
 <body>
   <!-- 물속 푸른 화면. HUD 보다 아래에 깔린다 -->
   <div id="water-overlay" class="is-hidden"></div>
+  <!-- 용암 속 붉은 주황 화면 -->
+  <div id="lava-overlay" class="is-hidden"></div>
 
-  <div id="crosshair">+</div>
+  <!-- 조준점: 뒤 배경과 반전되는 색으로 보여 밝은 하늘·어두운 동굴 모두에서 보인다 -->
+  <div id="crosshair"></div>
+  <!-- 활을 당기는 동안 조준점 아래에 보이는 막대 (src/bow.js) -->
+  <div id="bow-charge-bar" class="is-hidden"><div id="bow-charge-fill"></div></div>
 
-  <div id="hud-top-left">
-    <div id="health-bar">
-      <div id="health-bar-fill"></div>
-    </div>
-    <div id="hunger-bar">
-      <div id="hunger-bar-fill"></div>
-    </div>
-    <div id="status-line">
-      <span id="score-display">처치 0</span>
-      <span id="time-display">낮</span>
-    </div>
+  <!-- 왼쪽 위: 처치 수·낮밤 (작게) -->
+  <div id="hud-status">
+    <span id="score-display">처치 0</span>
+    <span id="time-display">낮</span>
   </div>
+
+  <!-- F3 디버그 화면. 내용은 src/debug-screen.js 가 줄바꿈 글자로 채운다 -->
+  <pre id="debug-screen" class="is-hidden"></pre>
 
   <!-- 잠깐 떴다 사라지는 알림 (침대·배부름 등) -->
   <div id="message-display" class="is-hidden"></div>
 
-  <!-- 핫바 칸은 src/ui.js 가 CONFIG.HOTBAR_SLOT_COUNT 만큼 만들어 넣는다 -->
-  <div id="inventory-bar"></div>
+  <!-- 하단 가운데 HUD: 방어력·체력(왼쪽), 배고픔(오른쪽) 아이콘 10칸 + 핫바. 아이콘·칸은 src/ui.js 가 만든다 -->
+  <div id="hud-bottom">
+    <div id="hud-stats">
+      <div class="hud-stat-column">
+        <div id="armor-row" class="hud-icon-row is-hidden" title="방어력"></div>
+        <div id="health-row" class="hud-icon-row" title="체력"></div>
+      </div>
+      <div class="hud-stat-column">
+        <div id="hunger-row" class="hud-icon-row is-reversed" title="배고픔"></div>
+      </div>
+    </div>
+    <div id="inventory-bar"></div>
+  </div>
 
-  <!-- 시작 메뉴 겸 ESC 일시정지 메뉴 -->
+  <!-- 시작 화면 겸 ESC 일시정지 메뉴. 뒤로 3D 월드가 그대로 보인다 -->
   <div id="menu-screen" class="overlay-screen">
-    <h1 id="menu-title">Voxel World</h1>
-    <div class="menu-panel">
-      <p class="menu-hint">WASD 이동 · W 두 번 달리기 · Shift 웅크리기 · 스페이스 점프/헤엄</p>
-      <p class="menu-hint">좌클릭 누르고 있기 채굴 · 좌클릭 공격 · 우클릭 설치</p>
-      <p class="menu-hint">1~9 / 마우스 휠 핫바 선택 · E 인벤토리·제작 · 제작대·상자·화로·침대 우클릭</p>
-      <p class="menu-hint">음식을 들고 우클릭으로 먹기 · 배가 차 있어야 체력이 회복됩니다</p>
-      <p class="menu-hint">통나무 → 널빤지 → 제작대 → 곡괭이 순서로 시작해 보세요</p>
-      <p class="menu-hint">R 월드 초기화 · ESC 일시정지</p>
+    <div id="menu-logo">
+      <img src="assets/ui/logo-block.png" alt="" class="logo-block">
+      <h1 id="menu-title">VOXEL WORLD</h1>
+    </div>
+    <p id="menu-subtitle">새로고침하면 언제나 새로운 월드에서 시작합니다</p>
 
+    <div class="menu-buttons">
+      <button id="resume-button" class="pixel-button is-wide" type="button">게임 시작</button>
+      <div class="menu-button-row">
+        <button id="settings-button" class="pixel-button" type="button" aria-expanded="false">설정</button>
+        <button id="help-button" class="pixel-button" type="button" aria-expanded="false">조작법</button>
+      </div>
+      <button id="new-world-button" class="pixel-button is-wide" type="button">새 월드 만들기</button>
+    </div>
+
+    <div id="settings-panel" class="gui-window menu-panel is-hidden">
+      <h2 class="gui-title">설정</h2>
       <div class="setting-row">
         <label for="sensitivity-slider">마우스 감도</label>
-        <input id="sensitivity-slider" type="range" min="0.0005" max="0.006" step="0.0005">
+        <input id="sensitivity-slider" class="pixel-slider" type="range" min="0.0005" max="0.006" step="0.0005">
         <span id="sensitivity-value" class="setting-value"></span>
       </div>
       <div class="setting-row">
         <label for="render-distance-slider">렌더 거리</label>
-        <input id="render-distance-slider" type="range" min="1" max="12" step="1">
+        <input id="render-distance-slider" class="pixel-slider" type="range" min="1" max="12" step="1">
         <span id="render-distance-value" class="setting-value"></span>
       </div>
       <div class="setting-row">
         <label for="volume-slider">효과음</label>
-        <input id="volume-slider" type="range" min="0" max="1" step="0.05">
+        <input id="volume-slider" class="pixel-slider" type="range" min="0" max="1" step="0.05">
         <span id="volume-value" class="setting-value"></span>
       </div>
-
-      <button id="resume-button" class="menu-button" type="button">게임 시작</button>
-      <div class="world-row">
-        <span id="seed-display" class="setting-value"></span>
-        <button id="new-world-button" class="menu-button is-secondary" type="button">새 월드 만들기</button>
+      <div class="setting-row">
+        <label for="music-toggle">배경음악(BGM)</label>
+        <button id="music-toggle" class="pixel-button is-toggle" type="button" aria-pressed="true">켜짐</button>
       </div>
+      <p class="gui-hint">설정은 이 브라우저에 남고, 월드 진행은 새로고침하면 처음부터 시작합니다</p>
     </div>
+
+    <div id="help-panel" class="gui-window menu-panel is-hidden">
+      <h2 class="gui-title">조작법</h2>
+      <p class="gui-hint">WASD 이동 · W 두 번 달리기 · Shift 웅크리기 · 스페이스 점프/헤엄</p>
+      <p class="gui-hint">좌클릭 누르고 있기 채굴 · 좌클릭 공격 · 우클릭 설치·사용</p>
+      <p class="gui-hint">1~9 / 마우스 휠 핫바 · E 인벤토리 · 제작대·상자·화로·침대 우클릭</p>
+      <p class="gui-hint">창에서: 클릭 집기·옮기기 · 우클릭 1개만 놓기 · 제작법 책을 누르면 재료가 격자에 올라감</p>
+      <p class="gui-hint">통나무 → 널빤지 → 제작대 → 곡괭이 순서로 시작해 보세요</p>
+      <p class="gui-hint">R 월드 초기화 · ESC 일시정지 · F3 디버그 화면</p>
+    </div>
+
+    <span id="seed-display" class="menu-footer"></span>
   </div>
 
-  <!-- E 키 인벤토리·제작 화면. 칸과 제작법 줄은 src/inventory-screen.js 가 채운다 -->
+  <!-- E 키 인벤토리 창. 칸과 제작법 줄은 src/inventory-screen.js 가 채운다 -->
   <div id="inventory-screen" class="overlay-screen is-hidden">
-    <div class="inventory-panel">
-      <section class="inventory-section">
-        <h2 id="inventory-title">인벤토리</h2>
+    <div class="gui-layout">
+      <div class="gui-window">
+        <h2 id="inventory-title" class="gui-title">인벤토리</h2>
+        <!-- 위쪽: 방어구 4칸 + 제작 격자 → 결과 칸 -->
+        <section id="crafting-section" class="gui-upper">
+          <div id="armor-grid" class="slot-grid is-armor"></div>
+          <div class="crafting-area">
+            <div id="crafting-grid" class="slot-grid is-crafting"></div>
+            <div class="progress-arrow is-static"></div>
+            <div class="crafting-result">
+              <div id="crafting-output"></div>
+              <button id="crafting-cycle" class="pixel-button is-small is-hidden" type="button"></button>
+            </div>
+          </div>
+        </section>
+        <!-- 위쪽 (상자·화로를 열었을 때 제작 대신) -->
+        <section id="container-section" class="gui-upper is-column is-hidden">
+          <h3 id="container-title" class="gui-label">상자</h3>
+          <div id="chest-grid" class="slot-grid"></div>
+          <div id="furnace-panel" class="is-hidden">
+            <div class="furnace-column">
+              <div id="furnace-input-slot" class="furnace-slot"></div>
+              <div class="furnace-flame"><div id="furnace-flame-fill"></div></div>
+              <div id="furnace-fuel-slot" class="furnace-slot"></div>
+            </div>
+            <div class="progress-arrow"><div id="furnace-arrow-fill"></div></div>
+            <div id="furnace-output-slot" class="furnace-slot is-output"></div>
+          </div>
+        </section>
+        <h3 class="gui-label">보관함</h3>
         <div id="backpack-grid" class="slot-grid"></div>
         <div id="inventory-hotbar-grid" class="slot-grid is-hotbar"></div>
-        <p class="menu-hint">칸을 눌러 집고, 다른 칸을 눌러 옮기기 · E 닫기</p>
-      </section>
-      <section id="crafting-section" class="inventory-section">
-        <h2>제작</h2>
+        <p class="gui-hint">클릭 집기·옮기기 · 우클릭 1개만 놓기 · E 닫기 (격자의 재료는 돌아옵니다)</p>
+      </div>
+      <!-- 제작법 책: 누르면 재료를 격자에 올린다 -->
+      <aside id="recipe-book" class="gui-window">
+        <h2 class="gui-title">제작법 책</h2>
         <div id="recipe-list"></div>
-      </section>
-      <!-- 상자·화로를 열었을 때 제작 대신 보인다. 칸은 src/inventory-screen.js 가 채운다 -->
-      <section id="container-section" class="inventory-section is-hidden">
-        <h2 id="container-title">상자</h2>
-        <div id="chest-grid" class="slot-grid"></div>
-        <div id="furnace-panel" class="is-hidden">
-          <div class="furnace-column">
-            <div id="furnace-input-slot" class="furnace-slot"></div>
-            <div class="furnace-flame"><div id="furnace-flame-fill"></div></div>
-            <div id="furnace-fuel-slot" class="furnace-slot"></div>
-          </div>
-          <div class="furnace-arrow"><div id="furnace-arrow-fill"></div></div>
-          <div id="furnace-output-slot" class="furnace-slot"></div>
-        </div>
-      </section>
+      </aside>
     </div>
   </div>
 
   <div id="game-over-screen" class="overlay-screen is-hidden">
-    <h1>GAME OVER</h1>
+    <h1 class="game-over-title">쓰러졌습니다</h1>
     <p id="final-score"></p>
-    <p class="menu-hint">가지고 있던 아이템은 쓰러진 자리에 떨어졌습니다</p>
-    <button id="restart-button" class="menu-button" type="button">부활</button>
+    <p class="gui-hint">가지고 있던 아이템은 쓰러진 자리에 떨어졌습니다</p>
+    <button id="restart-button" class="pixel-button is-wide" type="button">부활</button>
   </div>
 
   <script type="module" src="src/main.js"></script>

@@ -8,6 +8,7 @@ import { state } from './state.js';
 import { isNightTime, applyDayNightLighting } from './scene.js';
 import { getSelectedItemType, useSelectedItem } from './inventory.js';
 import { damagePlayer } from './player.js';
+import { isChargerNear } from './charger.js';
 import { playSound } from './sound.js';
 import { updateHungerBar, renderHotbar, showMessage } from './ui.js';
 
@@ -37,7 +38,8 @@ export function updateHunger(dt) {
   if (state.starveTimerSec < CONFIG.STARVE_INTERVAL_SECONDS) return;
   state.starveTimerSec = 0;
   const damage = Math.min(CONFIG.STARVE_DAMAGE, state.health - CONFIG.STARVE_MIN_HEALTH);
-  if (damage > 0) damagePlayer(damage);
+  // 굶주림은 몸 안에서 오는 피해라 방어구가 막지 않는다
+  if (damage > 0) damagePlayer(damage, { isArmorApplied: false });
 }
 
 /** 체력을 회복할 만큼 배가 찼는가. */
@@ -95,8 +97,8 @@ export function useBed(bedPosition) {
     showMessage('부활 지점을 정했습니다 (잠은 밤에만 잘 수 있습니다)');
     return;
   }
-  if (isZombieNear(bedPosition)) {
-    showMessage('근처에 좀비가 있어 잘 수 없습니다');
+  if (isZombieNear(bedPosition) || isChargerNear(bedPosition, CONFIG.BED_ZOMBIE_CHECK_DISTANCE)) {
+    showMessage('근처에 적이 있어 잘 수 없습니다');
     return;
   }
   state.timeOfDaySec = CONFIG.DAY_CYCLE_SECONDS * CONFIG.START_TIME_RATIO;

@@ -1,12 +1,12 @@
 /**
  * mob-movement.js
  * 역할: 몹(좀비·양·밤 몹) 공통 이동 판단. 가려는 방향의 앞 칸을 미리 보고
- *       1칸 턱은 점프, 2칸 이상 벽·깊은 낭떠러지는 옆으로 돌아가며, 물에서는 떠오른다.
+ *       1칸 턱은 점프, 2칸 이상 벽·깊은 낭떠러지·용암은 옆으로 돌아가며, 물·용암에서는 떠오른다.
  * 몹 형식: physics.js 의 body + { detourTimerSec, detourSide, detourX, detourZ }
  * NOTE: 블록 판정은 isSolidBlock·isWaterBlock 으로 한다 (청크 blockIds 를 바로 읽는다)
  */
 import { CONFIG } from './config.js';
-import { isSolidBlock, isWaterBlock, worldToBlockCoord } from './world.js';
+import { isSolidBlock, isWaterBlock, isLavaBlock, worldToBlockCoord } from './world.js';
 
 export const STEP_KIND = {
   FLAT: 'flat',     // 그냥 걸어가면 된다 (얕은 내리막·물 포함)
@@ -38,10 +38,14 @@ function getFeetCell(mob) {
   return worldToBlockCoord(mob.position.y + 0.5);
 }
 
-/** 발밑 몇 칸이 비어 있는가. 물을 만나면 떨어져도 다치지 않으므로 0 으로 본다. */
+/**
+ * 발밑 몇 칸이 비어 있는가. 물을 만나면 떨어져도 다치지 않으므로 0 으로 본다.
+ * 용암을 만나면 아무리 얕아도 낭떠러지(Infinity)로 본다: 몹이 스스로 용암에 들어가지 않게.
+ */
 function getDropHeight(x, feetCell, z) {
   for (let depth = 0; depth <= CONFIG.MOB_MAX_DROP_HEIGHT; depth++) {
     const y = feetCell - 1 - depth;
+    if (isLavaBlock(x, y, z)) return Infinity;
     if (isWaterBlock(x, y, z)) return 0;
     if (isSolidBlock(x, y, z)) return depth;
   }
@@ -60,6 +64,8 @@ export function getStepKind(mob, dirX, dirZ) {
 
   // 몸 높이(2칸 미만)가 들어갈 자리: 발 칸 + 머리 칸
   if (isSolidBlock(x, feetCell + 1, z)) return STEP_KIND.WALL;
+  // 앞 칸 자체가 용암이면 낭떠러지처럼 피한다 (흘러나온 용암 둑)
+  if (isLavaBlock(x, feetCell, z)) return STEP_KIND.CLIFF;
   if (isSolidBlock(x, feetCell, z)) {
     // 턱 위로 올라서면 머리가 feetCell + 2 에 닿는다
     return isSolidBlock(x, feetCell + 2, z) ? STEP_KIND.WALL : STEP_KIND.STEP;
@@ -103,7 +109,7 @@ function chooseDetourSide(mob, dirX, dirZ) {
 function climbIfStep(mob, kind) {
   if (kind !== STEP_KIND.STEP) return;
   if (mob.isOnGround) mob.velocity.y = CONFIG.JUMP_POWER;
-  else if (mob.isInWater) mob.velocity.y = Math.max(mob.velocity.y, CONFIG.WATER_EXIT_SPEED);
+  else if (mob.isInWater || mob.isInLava) mob.velocity.y = Math.max(mob.velocity.y, CONFIG.WATER_EXIT_SPEED);
 }
 
 /** 우회 중: 시작할 때 정한 방향으로만 간다. 그쪽마저 막히면 우회가 끝날 때까지 멈춘다. */
@@ -123,7 +129,7 @@ function followDetour(mob, dt) {
 export function steerAroundObstacles(mob, dirX, dirZ, dt) {
   if (mob.detourTimerSec > 0) return followDetour(mob, dt);
 
-  const isSupported = mob.isOnGround || mob.isInWater;
+  const isSupported = mob.isOnGround || mob.isInWater || mob.isInLava;
   if (!isSupported) return setMoveResult(dirX, dirZ);
 
   const kind = getStepKind(mob, dirX, dirZ);
@@ -147,6 +153,11 @@ export function steerAroundObstacles(mob, dirX, dirZ, dt) {
  * NOTE: moveBody 전에 부른다 (isInWater 는 지난 프레임 moveBody 가 정한 값)
  */
 export function applyBuoyancy(mob) {
+  // 용암에서도 떠야 가장자리로 기어 나올 수 있다 (바닥에 가라앉으면 나오지 못하고 타 버린다)
+  if (mob.isInLava) {
+    mob.velocity.y = Math.max(mob.velocity.y, CONFIG.LAVA_SWIM_UP_SPEED);
+    return;
+  }
   if (!mob.isInWater) return;
   mob.velocity.y = Math.max(mob.velocity.y, CONFIG.MOB_SWIM_UP_SPEED);
 }

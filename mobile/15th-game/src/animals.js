@@ -1,6 +1,7 @@
 /**
  * animals.js
  * 역할: 평화 동물 '양' — 낮에 잔디 위 생성, 배회·정지, 맞으면 도망, 처치하면 양털, 멀어지면 제거.
+ *       가위로 털을 깎으면 죽이지 않고 양털을 얻고, SHEEP_WOOL_REGROW_SECONDS 뒤 털이 다시 자란다.
  *       턱·벽·낭떠러지·물 처리는 mob-movement.js 를 그대로 쓴다.
  * NOTE: 양은 저장하지 않는다 (좀비처럼 플레이어 주변에서 다시 생긴다). 처치해도 점수는 오르지 않는다
  */
@@ -9,10 +10,10 @@ import { CONFIG } from './config.js';
 import { state } from './state.js';
 import { scene, isNightTime } from './scene.js';
 import { getGroundY, getBlockType, isChunkLoadedAt, worldToBlockCoord } from './world.js';
-import { moveBody } from './physics.js';
+import { moveBody, updateLavaBurn } from './physics.js';
 import { createMovementState, steerAroundObstacles, applyBuoyancy } from './mob-movement.js';
 import { spawnParticles } from './entity.js';
-import { spawnDrop } from './drops.js';
+import { spawnDrop, getRandomCount } from './drops.js';
 import { playSound } from './sound.js';
 
 // ===== 양 모양 =====
@@ -21,7 +22,7 @@ import { playSound } from './sound.js';
 const WOOL_COLOR = 0xeae2c8;
 const SHEEP_PARTS = [
   { size: [0.8, 0.55, 1.0], position: [0, 0.65, 0], color: WOOL_COLOR },            // 몸통
-  { size: [0.6, 0.15, 0.7], position: [0, 0.99, -0.05], color: 0xf4eedc },          // 등 위 털 뭉치
+  { size: [0.6, 0.15, 0.7], position: [0, 0.99, -0.05], color: 0xf4eedc, isWoolTuft: true }, // 등 위 털 뭉치 (깎으면 숨김)
   { size: [0.16, 0.16, 0.12], position: [0, 0.78, -0.55], color: WOOL_COLOR },      // 꼬리
   { size: [0.38, 0.38, 0.36], position: [0, 0.85, 0.62], color: 0x6b5444 },         // 얼굴
   { size: [0.22, 0.08, 0.08], position: [0.27, 0.98, 0.58], color: 0xc9b48a },      // 오른쪽 뿔
@@ -47,8 +48,11 @@ function createSheepMesh(sheep) {
     partMesh.position.set(...part.position);
     partMesh.userData.animal = sheep;
     group.add(partMesh);
+    if (part.isWoolTuft) sheep.woolTuftMesh = partMesh;
   }
   sheep.materials = [...materialByColor.values()];
+  // 몸통·꼬리가 같이 쓰는 털 색 재질. 양마다 따로라 깎인 양만 맨살 색으로 바꿀 수 있다
+  sheep.woolMaterial = materialByColor.get(WOOL_COLOR);
   return group;
 }
 
@@ -81,6 +85,7 @@ function spawnSheep(spawnPosition) {
     velocity: new THREE.Vector3(),
     isOnGround: false,
     isInWater: false,
+    isInLava: false,
     width: CONFIG.SHEEP_WIDTH,
     height: CONFIG.SHEEP_HEIGHT,
     health: CONFIG.SHEEP_MAX_HEALTH,
@@ -90,7 +95,11 @@ function spawnSheep(spawnPosition) {
     behaviorTimerSec: 0,     // 지금 걷기·서 있기를 얼마나 더 할지
     wanderX: 0,              // 배회 방향 (0, 0 이면 서 있기)
     wanderZ: 0,
+    hasWool: true,
+    woolRegrowTimerSec: 0,   // 털이 다시 자라기까지 남은 시간
     materials: [],
+    woolMaterial: null,
+    woolTuftMesh: null,
     mesh: null,
     ...createMovementState(),
   };
@@ -142,11 +151,43 @@ function killSheep(sheep) {
   const center = scratchVector.copy(sheep.position);
   center.y += sheep.height / 2;
   spawnParticles(center, WOOL_COLOR);
-  const woolCount = CONFIG.SHEEP_WOOL_DROP_MIN
-    + Math.floor(Math.random() * (CONFIG.SHEEP_WOOL_DROP_MAX - CONFIG.SHEEP_WOOL_DROP_MIN + 1));
-  spawnDrop({ itemType: 'wool', count: woolCount }, center);
+  // 털을 깎인 양은 양털이 없다
+  if (sheep.hasWool) {
+    spawnDrop({ itemType: 'wool', count: getRandomCount(CONFIG.SHEEP_WOOL_DROP_MIN, CONFIG.SHEEP_WOOL_DROP_MAX) }, center);
+  }
   removeSheep(sheep);
   playSound('animalHit');
+}
+
+// ===== 털 깎기 (Part 22) =====
+/** 털 모양을 바꾼다: 등 위 털 뭉치를 숨기거나 보이고, 몸통·꼬리를 맨살 색 또는 털 색으로. */
+function setWoolVisible(sheep, isVisible) {
+  sheep.woolTuftMesh.visible = isVisible;
+  sheep.woolMaterial.color.setHex(isVisible ? WOOL_COLOR : CONFIG.SHEARED_SHEEP_COLOR);
+}
+
+/**
+ * 가위로 털을 깎는다: 양털 SHEEP_SHEAR_WOOL_MIN~MAX 개가 떨어지고, 양은 죽지 않는다.
+ * @returns {boolean} 깎았으면 true (이미 깎인 양이면 false)
+ */
+export function shearSheep(sheep) {
+  if (!sheep.hasWool) return false;
+  sheep.hasWool = false;
+  sheep.woolRegrowTimerSec = CONFIG.SHEEP_WOOL_REGROW_SECONDS;
+  setWoolVisible(sheep, false);
+  const center = scratchVector.copy(sheep.position);
+  center.y += sheep.height;
+  spawnDrop({ itemType: 'wool', count: getRandomCount(CONFIG.SHEEP_SHEAR_WOOL_MIN, CONFIG.SHEEP_SHEAR_WOOL_MAX) }, center);
+  playSound('shear');
+  return true;
+}
+
+function updateWoolRegrow(sheep, dt) {
+  if (sheep.hasWool) return;
+  sheep.woolRegrowTimerSec -= dt;
+  if (sheep.woolRegrowTimerSec > 0) return;
+  sheep.hasWool = true;
+  setWoolVisible(sheep, true);
 }
 
 /**
@@ -169,6 +210,19 @@ export function hitAnimal(sheep, damage) {
   pushDirection.normalize().multiplyScalar(CONFIG.SHEEP_KNOCKBACK);
   sheep.velocity.set(pushDirection.x, CONFIG.ZOMBIE_KNOCKBACK_LIFT, pushDirection.z);
   sheep.knockbackTimerSec = CONFIG.ZOMBIE_KNOCKBACK_SECONDS;
+}
+
+/** 용암 화상: 체력이 줄고 깜빡이며 도망친다. 타서 죽으면 양털은 함께 타 버려 떨어지지 않는다. */
+function burnSheep(sheep) {
+  sheep.health -= CONFIG.LAVA_DAMAGE;
+  sheep.flashTimerSec = CONFIG.ZOMBIE_FLASH_SECONDS;
+  sheep.fleeTimerSec = CONFIG.SHEEP_FLEE_SECONDS;
+  if (sheep.health > 0) return;
+  const center = scratchVector.copy(sheep.position);
+  center.y += sheep.height / 2;
+  spawnParticles(center, WOOL_COLOR);
+  removeSheep(sheep);
+  playSound('animalHit');
 }
 
 // ===== 행동 =====
@@ -236,6 +290,7 @@ function updateSheep(sheep, dt) {
     return;
   }
   updateSheepFlash(sheep, dt);
+  updateWoolRegrow(sheep, dt);
   // 청크가 지워진 곳에서는 땅이 없어 끝없이 떨어지므로 멈춰 둔다
   if (!isChunkLoadedAt(sheep.position)) return;
 
@@ -243,6 +298,7 @@ function updateSheep(sheep, dt) {
   applyBuoyancy(sheep);
   moveBody(sheep, dt);
   sheep.mesh.position.copy(sheep.position);
+  if (updateLavaBurn(sheep, dt)) burnSheep(sheep);
 }
 
 export function updateAnimals(dt) {

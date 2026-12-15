@@ -1,9 +1,10 @@
 /**
  * state.js
- * 역할: 게임 중 바뀌는 값을 한 객체에 모은다. 재시작·저장·디버깅이 이 객체 하나만 보면 된다.
+ * 역할: 게임 중 바뀌는 값을 한 객체에 모은다. 재시작·디버깅이 이 객체 하나만 보면 된다.
+ * NOTE: 월드 진행 값은 메모리에만 있고 새로고침하면 사라진다. localStorage 에는 settings 만 저장한다 (storage.js).
  */
 import * as THREE from 'three';
-import { CONFIG } from './config.js';
+import { CONFIG, ARMOR_SLOT_COUNT } from './config.js';
 
 export const state = {
   isPlaying: false,   // 포인터 락 상태 = 조작 가능
@@ -18,14 +19,19 @@ export const state = {
   attackCooldownSec: 0,
   stepSoundTimerSec: 0,
   zombieSpawnTimerSec: 0,
-  autosaveTimerSec: 0,
-  saveFlushTimerSec: 0,     // 저장 대기 표시를 확인하는 주기 타이머
   selectedSlotIndex: 0,
   // 인벤토리 36칸 (0~8 핫바). 각 칸은 { itemType, count, durability? } 또는 빈칸 null
   inventory: new Array(CONFIG.INVENTORY_SIZE).fill(null),
+  // 입은 방어구 4칸 (0 투구, 1 흉갑, 2 각반, 3 부츠). 칸 형식은 인벤토리와 같다 (armor.js)
+  armor: new Array(ARMOR_SLOT_COUNT).fill(null),
+  // 인벤토리 화면의 제작 격자 (2×2 는 앞 4칸, 제작대는 9칸 모두). 화면을 닫으면 인벤토리로 돌려보낸다
+  craftingGrid: new Array(CONFIG.CRAFTING_GRID_MAX_CELLS).fill(null),
   isInventoryOpen: false,
-  worldSeed: CONFIG.WORLD_SEED,           // 새 월드 만들기로 바뀐다. 저장 데이터에 함께 남는다
+  worldSeed: CONFIG.WORLD_SEED,           // 시작할 때·새 월드 만들기로 무작위로 바뀐다 (저장하지 않음)
   drops: [],                              // 바닥에 떨어진 아이템
+  arrows: [],                             // 날아가거나 꽂힌 화살 (projectiles.js). 저장하지 않는다
+  bowCharge: null,                        // 활을 당기는 중이면 { slotIndex, chargeSec } (bow.js)
+  fallingBlocks: [],                      // 떨어지는 중인 모래·자갈 (falling-blocks.js). 저장하지 않는다
   isLeftMouseDown: false,
   mining: { blockKey: null, progress: 0 }, // 캐는 중인 블록과 진행도(0~1)
   handSwingTimerSec: 0,
@@ -41,6 +47,8 @@ export const state = {
   zombies: [],
   animals: [],               // 평화 동물 (animals.js). 저장하지 않는다
   animalSpawnTimerSec: 0,
+  chargers: [],              // 밤 적대 몹 '돌진꾼' (charger.js). 저장하지 않는다
+  chargerSpawnTimerSec: 0,
   particles: [],
   pressedKeys: new Set(),   // KeyboardEvent.code
   player: {
@@ -48,6 +56,8 @@ export const state = {
     velocity: new THREE.Vector3(),
     isOnGround: false,
     isInWater: false,
+    isInLava: false,
+    lavaBurnTimerSec: 0,
     width: CONFIG.PLAYER_WIDTH,
     height: CONFIG.PLAYER_HEIGHT,
   },
@@ -55,6 +65,7 @@ export const state = {
     mouseSensitivity: CONFIG.MOUSE_SENSITIVITY,
     renderDistance: CONFIG.RENDER_DISTANCE,
     volume: CONFIG.DEFAULT_VOLUME,
+    isMusicOn: true,          // 배경음악 켜짐 (ESC 메뉴 토글). 이 값이 없는 예전 설정도 켜짐으로 시작
   },
 };
 
@@ -76,6 +87,9 @@ export function resetRunState({ isRespawn = false } = {}) {
   if (!isRespawn) state.timeOfDaySec = CONFIG.DAY_CYCLE_SECONDS * CONFIG.START_TIME_RATIO;
   state.player.velocity.set(0, 0, 0);
   state.inventory.fill(null);
+  state.armor.fill(null);
+  state.craftingGrid.fill(null);
+  state.bowCharge = null;
   state.mining.blockKey = null;
   state.mining.progress = 0;
   state.isSprinting = false;

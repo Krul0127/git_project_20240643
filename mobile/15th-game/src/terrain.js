@@ -1,11 +1,11 @@
 /**
  * terrain.js
- * 역할: 시드 기반 자연 지형 생성 — 높이, 바이옴(들판·숲·사막·산맥), 동굴, 광석, 나무.
+ * 역할: 시드 기반 자연 지형 생성 — 높이, 바이옴(들판·숲·사막·산맥), 동굴·용암 웅덩이, 자갈, 광석, 나무, 잡초, 지하 돌방.
  * 같은 시드면 언제 다시 만들어도 같은 지형이 나와야 한다 (저장은 이 지형과의 차이만 담는다).
  */
 import * as THREE from 'three';
 import { SimplexNoise } from 'three/addons/math/SimplexNoise.js';
-import { CONFIG } from './config.js';
+import { CONFIG, BLOCK_TYPES } from './config.js';
 import { state } from './state.js';
 import { setChunkBlock, getChunkBlock, isInsideChunk } from './chunk-data.js';
 
@@ -31,6 +31,7 @@ let temperatureNoise;
 let mountainNoise;
 let caveNoiseA;
 let caveNoiseB;
+let gravelNoise;
 
 /**
  * 월드 시드를 바꾸고 지형 노이즈를 다시 만든다. 이미 만든 청크는 resetWorld 로 지워야 반영된다.
@@ -43,6 +44,7 @@ export function setWorldSeed(seed) {
   mountainNoise = new SimplexNoise(createSeededRandom(seed + 202));
   caveNoiseA = new SimplexNoise(createSeededRandom(seed + 303));
   caveNoiseB = new SimplexNoise(createSeededRandom(seed + 404));
+  gravelNoise = new SimplexNoise(createSeededRandom(seed + 505));
 }
 setWorldSeed(state.worldSeed);
 
@@ -120,17 +122,33 @@ function getBlockRandom(x, y, z) {
   return getColumnRandom(x + Math.imul(y, 7919), z - Math.imul(y, 104729), 3);
 }
 
-/** 돌 자리에 광석을 섞는다. 철은 깊은 곳에만. */
+/**
+ * 돌 속 자갈 덩어리. 3D 노이즈가 높은 곳만 자갈이라 군데군데 뭉친 덩어리(지층 주머니)가 된다.
+ * NOTE: 동굴 천장에 걸친 자갈은 근처 블록이 바뀌기 전까지 떠 있다 (낙하 검사는 바뀐 칸 둘레만 한다)
+ */
+function isGravelAt(x, y, z) {
+  const scale = CONFIG.GRAVEL_NOISE_SCALE;
+  return gravelNoise.noise3d(x * scale, y * scale, z * scale) > CONFIG.GRAVEL_THRESHOLD;
+}
+
+/** 돌 자리에 자갈·광석을 섞는다. 철은 깊은 곳에만, 다이아몬드는 아주 깊은 곳에만. */
 function getStoneOrOre(x, y, z) {
+  // 맨 바닥 층은 부술 수 없는 받침이므로 자갈로 바꾸지 않는다
+  if (y > CONFIG.UNBREAKABLE_Y && isGravelAt(x, y, z)) return 'gravel';
   const random = getBlockRandom(x, y, z);
   if (random < CONFIG.COAL_ORE_CHANCE) return 'coal_ore';
   const isIronDepth = y <= CONFIG.IRON_ORE_MAX_Y;
-  if (isIronDepth && random < CONFIG.COAL_ORE_CHANCE + CONFIG.IRON_ORE_CHANCE) return 'iron_ore';
+  const ironLimit = CONFIG.COAL_ORE_CHANCE + CONFIG.IRON_ORE_CHANCE;
+  if (isIronDepth && random < ironLimit) return 'iron_ore';
+  // NOTE: 다이아몬드는 석탄·철 구간 "뒤" 확률 구간을 쓴다. 이렇게 하면 같은 시드에서 석탄·철 자리가 바뀌지 않는다
+  //       (돌 일부만 다이아몬드가 된다)
+  const isDiamondDepth = y <= CONFIG.DIAMOND_ORE_MAX_Y;
+  if (isDiamondDepth && random >= ironLimit && random < ironLimit + CONFIG.DIAMOND_ORE_CHANCE) return 'diamond_ore';
   return 'stone';
 }
 
 /**
- * 기둥 하나를 채운다: 땅(굴은 비움, 돌엔 광석) → 물.
+ * 기둥 하나를 채운다: 땅(굴은 비움, 깊은 굴 바닥은 용암, 돌엔 자갈·광석) → 물 → 잔디 위 잡초.
  */
 export function fillColumn(chunk, x, z) {
   const columnHeight = getTerrainHeight(x, z);
@@ -138,7 +156,11 @@ export function fillColumn(chunk, x, z) {
   const caveTopY = columnHeight - 1 - CONFIG.CAVE_SURFACE_MARGIN;
   for (let y = 0; y < columnHeight; y++) {
     const isCave = y > CONFIG.UNBREAKABLE_Y && y <= caveTopY && isCaveAt(x, y, z);
-    if (isCave) continue;
+    if (isCave) {
+      // 깊은 굴은 LAVA_POOL_MAX_Y 높이까지 용암이 고여 바닥 웅덩이가 된다 (물이 수면 아래를 채우는 것과 같은 방식)
+      if (y <= CONFIG.LAVA_POOL_MAX_Y) setChunkBlock(chunk, x, y, z, 'lava');
+      continue;
+    }
     let blockType = getNaturalBlockType(y, columnHeight, biome);
     if (blockType === 'stone') blockType = getStoneOrOre(x, y, z);
     setChunkBlock(chunk, x, y, z, blockType);
@@ -146,7 +168,15 @@ export function fillColumn(chunk, x, z) {
   for (let y = columnHeight; y < CONFIG.WATER_LEVEL; y++) {
     setChunkBlock(chunk, x, y, z, 'water');
   }
+  // 잔디 위(물 밖)에만 군데군데 잡초. 나무 줄기·잎이 나중에 그 자리를 덮어쓴다
+  const isGrassSurface = getNaturalBlockType(columnHeight - 1, columnHeight, biome) === 'grass';
+  if (isGrassSurface && columnHeight >= CONFIG.WATER_LEVEL && getColumnRandom(x, z, TALL_GRASS_SALT) < CONFIG.TALL_GRASS_CHANCE) {
+    setChunkBlock(chunk, x, columnHeight, z, 'tall_grass');
+  }
 }
+
+// 기둥 난수 종류 번호 (나무는 1·2 를 쓴다). 같은 번호를 쓰면 나무 자리마다 잡초도 함께 나는 식으로 겹친다
+const TALL_GRASS_SALT = 3;
 
 // ===== 나무 =====
 /**
@@ -221,4 +251,81 @@ export function addChunkTrees(chunk, startX, startZ) {
       if (trunkHeight > 0) addTreeBlocks(chunk, x, z, trunkHeight);
     }
   }
+}
+
+// ===== 지하 돌방 (Part 24) =====
+// 청크 좌표로 뽑는 난수의 salt. 기둥 난수(1 나무, 2 줄기 높이, 3 광석·잡초)와 겹치지 않게 다른 값을 쓴다
+const DUNGEON_SALT = { CHANCE: 11, OFFSET_X: 12, OFFSET_Z: 13, FLOOR_Y: 14, MOSS: 15 };
+const DUNGEON_WALL = 1; // 안쪽을 둘러싼 벽·바닥·천장 두께
+
+/** 단단한 블록 칸인가 (빈칸·물·용암이면 false). 동굴과 만난 곳은 벽을 세우지 않고 뚫린 채 둔다. */
+function isSolidNaturalBlock(chunk, x, y, z) {
+  const blockType = getChunkBlock(chunk, x, y, z);
+  return blockType !== null && !BLOCK_TYPES[blockType].fluidKind;
+}
+
+/** 벽돌 한 칸: (x,y,z) 마다 항상 같은 쪽(이끼 / 그냥 조약돌)이 나와야 다시 만들어도 같은 방이 된다. */
+function getDungeonWallType(x, y, z) {
+  const random = getColumnRandom(x + Math.imul(y, 7919), z - Math.imul(y, 104729), DUNGEON_SALT.MOSS);
+  return random < CONFIG.DUNGEON_MOSS_RATIO ? 'mossy_cobblestone' : 'cobblestone';
+}
+
+/**
+ * 이 청크의 돌방 자리 { x, y, z } (벽 포함 바깥 상자의 가장 작은 꼭짓점). 없으면 null.
+ * 방은 청크 안에만 들어가게 놓는다: 옆 청크를 만들 때 이 방을 몰라도 경계에서 잘리지 않는다.
+ */
+function getDungeonOrigin(chunkX, chunkZ) {
+  if (getColumnRandom(chunkX, chunkZ, DUNGEON_SALT.CHANCE) >= CONFIG.DUNGEON_CHANCE) return null;
+  const { width, height, depth } = CONFIG.DUNGEON_ROOM_SIZE;
+  const outerWidth = width + DUNGEON_WALL * 2;
+  const outerDepth = depth + DUNGEON_WALL * 2;
+  const outerHeight = height + DUNGEON_WALL * 2;
+  const pickInRange = (salt, count) => Math.floor(getColumnRandom(chunkX, chunkZ, salt) * count);
+  const x = chunkX * CONFIG.CHUNK_SIZE + pickInRange(DUNGEON_SALT.OFFSET_X, CONFIG.CHUNK_SIZE - outerWidth + 1);
+  const z = chunkZ * CONFIG.CHUNK_SIZE + pickInRange(DUNGEON_SALT.OFFSET_Z, CONFIG.CHUNK_SIZE - outerDepth + 1);
+  const yRange = CONFIG.DUNGEON_MAX_Y - CONFIG.DUNGEON_MIN_Y - outerHeight + 2;
+  const y = CONFIG.DUNGEON_MIN_Y + pickInRange(DUNGEON_SALT.FLOOR_Y, yRange);
+
+  // 네 모서리와 가운데 기둥 모두 천장 위로 DUNGEON_MIN_COVER 칸 넘게 땅이 있어야 한다
+  const ceilingY = y + outerHeight - 1;
+  const checkColumns = [[0, 0], [outerWidth - 1, 0], [0, outerDepth - 1], [outerWidth - 1, outerDepth - 1],
+    [Math.floor(outerWidth / 2), Math.floor(outerDepth / 2)]];
+  const isCovered = checkColumns.every(([dx, dz]) => getTerrainHeight(x + dx, z + dz) - 1 - ceilingY >= CONFIG.DUNGEON_MIN_COVER);
+  return isCovered ? { x, y, z } : null;
+}
+
+/**
+ * 청크에 돌방을 파낸다: 안쪽은 비우고, 둘레의 단단한 칸은 조약돌·이끼 낀 조약돌로 바꾸고, 바닥 가운데에 상자.
+ * 상자 내용물은 처음 열거나 부술 때 채운다 (containers.fillDungeonLoot).
+ * @returns {{x:number, y:number, z:number} | null} 상자 위치
+ */
+export function addChunkDungeon(chunk, chunkX, chunkZ) {
+  const origin = getDungeonOrigin(chunkX, chunkZ);
+  if (!origin) return null;
+  const { width, height, depth } = CONFIG.DUNGEON_ROOM_SIZE;
+  const outer = { width: width + DUNGEON_WALL * 2, height: height + DUNGEON_WALL * 2, depth: depth + DUNGEON_WALL * 2 };
+
+  for (let dx = 0; dx < outer.width; dx++) {
+    for (let dy = 0; dy < outer.height; dy++) {
+      for (let dz = 0; dz < outer.depth; dz++) {
+        const x = origin.x + dx;
+        const y = origin.y + dy;
+        const z = origin.z + dz;
+        const isShell = dx === 0 || dy === 0 || dz === 0
+          || dx === outer.width - 1 || dy === outer.height - 1 || dz === outer.depth - 1;
+        if (!isShell) setChunkBlock(chunk, x, y, z, null);
+        else if (isSolidNaturalBlock(chunk, x, y, z)) setChunkBlock(chunk, x, y, z, getDungeonWallType(x, y, z));
+      }
+    }
+  }
+
+  const chest = {
+    x: origin.x + Math.floor(outer.width / 2),
+    y: origin.y + DUNGEON_WALL,
+    z: origin.z + Math.floor(outer.depth / 2),
+  };
+  // 동굴과 만나 바닥이 뚫렸어도 상자 바로 아래는 반드시 채워 상자가 떠 있지 않게 한다
+  setChunkBlock(chunk, chest.x, chest.y - 1, chest.z, getDungeonWallType(chest.x, chest.y - 1, chest.z));
+  setChunkBlock(chunk, chest.x, chest.y, chest.z, 'chest');
+  return chest;
 }

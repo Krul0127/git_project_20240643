@@ -11,6 +11,12 @@ const TILE_SIZE_PX = 16;
 // NOTE: 칸 경계에서 옆 칸 픽셀이 한 줄 비쳐 보이지 않게 UV 를 아주 살짝 안쪽으로 당긴다
 const TILE_UV_INSET_RATIO = 0.001;
 
+// X자 판(잡초·작물) 그림: 투명한 부분을 기본 색으로 메우지 않는다 (alphaTest 로 잘라 내야 뒤가 보인다)
+const cutoutFileNames = new Set();
+for (const info of Object.values(BLOCK_TYPES)) {
+  if (info.shape === 'cross') cutoutFileNames.add(info.side);
+}
+
 /** 그림 파일 이름 → 그 그림을 처음 쓰는 블록의 기본 색. */
 function collectTileColors() {
   const colorByFileName = new Map();
@@ -69,6 +75,7 @@ function prepareTile(fileName, tileIndex) {
   imageLoader.load(
     TEXTURE_FOLDER + fileName,
     (image) => {
+      if (cutoutFileNames.has(fileName)) context.clearRect(left, top, TILE_SIZE_PX, TILE_SIZE_PX);
       context.drawImage(image, left, top, TILE_SIZE_PX, TILE_SIZE_PX);
       atlasTexture.needsUpdate = true;
     },

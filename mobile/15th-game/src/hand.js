@@ -11,6 +11,7 @@ import { renderer } from './scene.js';
 import { getBlockMaterials } from './world.js';
 import { getSelectedItemType } from './inventory.js';
 import { isCubeBlockItem, getItemIconMaterial } from './items.js';
+import { getBowChargeRatio } from './bow.js';
 
 const HAND_REST_POSITION = new THREE.Vector3(0.5, -0.45, -0.8);
 const WALK_BOB_FREQUENCY = 10;  // 초당 흔들림 속도
@@ -86,10 +87,12 @@ export function updateHand(dt) {
   if (isWalking) walkBobTimeSec += dt;
   const bob = isWalking ? Math.sin(walkBobTimeSec * WALK_BOB_FREQUENCY) * WALK_BOB_AMOUNT : 0;
 
+  // 활을 당기면 손이 몸 쪽(+z)·가운데로 끌려온다
+  const pull = getBowChargeRatio() * CONFIG.BOW_PULL_DISTANCE;
   handGroup.position.set(
-    HAND_REST_POSITION.x - swing * 0.15,
+    HAND_REST_POSITION.x - swing * 0.15 - pull,
     HAND_REST_POSITION.y + swing * 0.1 + Math.abs(bob),
-    HAND_REST_POSITION.z - swing * 0.2
+    HAND_REST_POSITION.z - swing * 0.2 + pull
   );
   handGroup.rotation.x = -swing * 0.9;
 }

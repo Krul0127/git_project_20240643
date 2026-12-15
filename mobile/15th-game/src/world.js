@@ -8,14 +8,18 @@ import * as THREE from 'three';
 import { CONFIG, BLOCK_TYPES, TEXTURE_FOLDER } from './config.js';
 import { state } from './state.js';
 import { scene } from './scene.js';
-import { markSaveDirty } from './storage.js';
 import {
   getBlockKey, parseBlockKey, getChunkKey, worldToBlockCoord, blockToChunkCoord,
 } from './coords.js';
-import { getTerrainHeight, fillColumn, addChunkTrees } from './terrain.js';
-import { createChunkData, getChunkBlock, setChunkBlock, isFluidType, WORLD_HEIGHT } from './chunk-data.js';
+import { getTerrainHeight, fillColumn, addChunkTrees, addChunkDungeon } from './terrain.js';
+import {
+  createChunkData, getChunkBlock, setChunkBlock, isFluidType, isWaterType, isLavaType, WORLD_HEIGHT,
+} from './chunk-data.js';
 import { queueFluidUpdateAround } from './fluids.js';
+import { queueFallCheckAround } from './falling-blocks.js';
+import { queueFarmCheckAround } from './farming.js';
 import { buildChunkGeometries } from './chunk-mesher.js';
+import { computeChunkLight, getRegionIndex, skyLight, blockLight } from './lighting.js';
 import { atlasTexture } from './block-atlas.js';
 
 // 다른 모듈이 예전처럼 world.js 에서 가져다 쓸 수 있게 다시 내보낸다
@@ -85,9 +89,10 @@ function createBlockMaterials(blockType) {
 // PERF: 재질은 모든 청크가 공유한다. 청크를 지울 때 dispose 하면 다른 청크가 깨진다
 const blockMaterialsByType = {};
 for (const blockType of Object.keys(BLOCK_TYPES)) {
-  // 흐르는 물은 원천 물과 같은 재질을 쓴다 (물 메시는 하나)
-  const isFlowingWater = isFluidType(blockType) && blockType !== 'water';
-  blockMaterialsByType[blockType] = isFlowingWater ? blockMaterialsByType.water : createBlockMaterials(blockType);
+  // 흐르는 물·용암은 원천과 같은 재질을 쓴다 (원천이 BLOCK_TYPES 에서 먼저 나온다)
+  const isFlowing = isFluidType(blockType) && BLOCK_TYPES[blockType].fluidLevel > 0;
+  const sourceType = BLOCK_TYPES[blockType].fluidKind;
+  blockMaterialsByType[blockType] = isFlowing ? blockMaterialsByType[sourceType] : createBlockMaterials(blockType);
 }
 /**
  * 청크용 재질에 빛 단계(light 속성)를 반영한다.
@@ -121,6 +126,12 @@ function addLightLevelsToMaterial(material) {
 // 청크의 단단한 블록은 모두 아틀라스 재질 하나로 그린다. vertexColors 는 모서리 그림자(AO)
 const chunkOpaqueMaterial = new THREE.MeshLambertMaterial({ map: atlasTexture, vertexColors: true });
 addLightLevelsToMaterial(chunkOpaqueMaterial);
+// 잡초·작물의 X자 판: 판 한 장을 앞뒤에서 다 보이게(DoubleSide) 하고, 그림의 투명한 부분은 잘라 내(alphaTest)
+// 뒤 블록을 가리지 않게 한다. 잘라 내기라 반투명 정렬이 필요 없어 불투명처럼 그린다
+const chunkPlantMaterial = new THREE.MeshLambertMaterial({
+  map: atlasTexture, vertexColors: true, side: THREE.DoubleSide, alphaTest: CONFIG.PLANT_ALPHA_TEST,
+});
+addLightLevelsToMaterial(chunkPlantMaterial);
 
 // ===== 블록 조회 =====
 /** 빈칸이거나 청크가 없으면 null. */
@@ -142,9 +153,20 @@ function isTargetBlock(x, y, z) {
   return blockType !== null && !isFluidType(blockType);
 }
 
-/** 물(원천·흐르는 물)인가. */
+/** 잡초·작물(X자 판)인가. 조준은 되지만 뒤의 생물을 가리지는 않는다. */
+function isPlantBlock(x, y, z) {
+  const blockType = getBlockType(x, y, z);
+  return blockType !== null && BLOCK_TYPES[blockType].shape === 'cross';
+}
+
+/** 물(원천·흐르는 물)인가. 용암은 아니다 (헤엄·낙하 안전 판정용). */
 export function isWaterBlock(x, y, z) {
-  return isFluidType(getBlockType(x, y, z));
+  return isWaterType(getBlockType(x, y, z));
+}
+
+/** 용암(원천·흐르는 용암)인가. */
+export function isLavaBlock(x, y, z) {
+  return isLavaType(getBlockType(x, y, z));
 }
 
 export function isChunkLoadedAt(position) {
@@ -153,11 +175,13 @@ export function isChunkLoadedAt(position) {
 
 /**
  * (x, z) 에서 가장 높은 블록(물 포함)의 윗면 높이. 청크가 없으면 자연 지형으로 계산한다.
+ * 몸이 통과하는 블록(잡초·작물·횃불)은 건너뛴다: 그 위가 아니라 그 아래 땅에 서야 한다
  */
 export function getGroundY(x, z) {
   if (getChunkAtBlock(x, z)) {
     for (let y = WORLD_HEIGHT - 1; y >= 0; y--) {
-      if (getBlockType(x, y, z) !== null) return y + 0.5;
+      const blockType = getBlockType(x, y, z);
+      if (blockType !== null && !BLOCK_TYPES[blockType].isPassable) return y + 0.5;
     }
   }
   return Math.max(getTerrainHeight(x, z), CONFIG.WATER_LEVEL) - 0.5;
@@ -189,19 +213,35 @@ function addChunkMesh(chunk, geometry, material) {
 }
 
 /**
- * 청크를 보이는 면만 담은 메시(단단한 블록 1개 + 물 1개)로 (다시) 만든다.
- * PERF: 청크당 그리기 호출이 많아야 2번이다
+ * 청크를 보이는 면만 담은 메시(단단한 블록 1개 + 풀 1개 + 물 1개)로 (다시) 만든다.
+ * PERF: 청크당 그리기 호출이 많아야 3번이다 (풀·물이 없는 청크는 그 메시를 만들지 않는다)
  */
 function buildChunkMeshes(chunk) {
   removeChunkMeshes(chunk);
   const getNeighborChunk = (offsetX, offsetZ) => getChunk(chunk.chunkX + offsetX, chunk.chunkZ + offsetZ);
-  const { opaqueGeometry, waterGeometry, hasMissingNeighbor } = buildChunkGeometries(chunk, getNeighborChunk);
+  const { opaqueGeometry, waterGeometry, plantGeometry, hasMissingNeighbor } = buildChunkGeometries(chunk, getNeighborChunk);
   chunk.hasMissingNeighbor = hasMissingNeighbor;
 
   addChunkMesh(chunk, opaqueGeometry, chunkOpaqueMaterial);
+  addChunkMesh(chunk, plantGeometry, chunkPlantMaterial);
   const waterMesh = addChunkMesh(chunk, waterGeometry, blockMaterialsByType.water);
   // 반투명은 불투명한 것들을 다 그린 뒤에 그려야 뒤 지형이 비친다
   if (waterMesh) waterMesh.renderOrder = 1;
+}
+
+/**
+ * 한 칸의 빛 단계 (F3 디버그 화면용). 청크가 없으면 null.
+ * NOTE: 빛은 청크에 저장하지 않고 메시를 만들 때만 계산하므로 여기서 그 청크 둘레를 다시 계산한다.
+ * PERF: 청크 하나를 다시 그리는 것만큼 든다. 매 프레임이 아니라 가끔만 부른다
+ * @returns {{sky:number, block:number}|null}
+ */
+export function getLightLevelsAt(x, y, z) {
+  const chunk = getChunkAtBlock(x, z);
+  if (!chunk || y < 0 || y >= WORLD_HEIGHT) return null;
+  const getNeighborChunk = (offsetX, offsetZ) => getChunk(chunk.chunkX + offsetX, chunk.chunkZ + offsetZ);
+  computeChunkLight(chunk, getNeighborChunk);
+  const cellIndex = getRegionIndex(x - chunk.chunkX * CONFIG.CHUNK_SIZE, y, z - chunk.chunkZ * CONFIG.CHUNK_SIZE);
+  return { sky: skyLight[cellIndex], block: blockLight[cellIndex] };
 }
 
 const NEIGHBOR_OFFSETS = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
@@ -231,7 +271,7 @@ function applyChangedBlocks(chunk) {
 }
 
 /**
- * 청크 생성: 자연 지형(바이옴·동굴·광석) → 물 → 나무 → 플레이어 변경 적용 → 메시.
+ * 청크 생성: 자연 지형(바이옴·동굴·광석) → 물 → 나무 → 지하 돌방 → 플레이어 변경 적용 → 메시.
  */
 function createChunk(chunkX, chunkZ) {
   const chunk = createChunkData(chunkX, chunkZ);
@@ -244,6 +284,7 @@ function createChunk(chunkX, chunkZ) {
     }
   }
   addChunkTrees(chunk, startX, startZ);
+  addChunkDungeon(chunk, chunkX, chunkZ);
   applyChangedBlocks(chunk);
   // NOTE: 맵에 먼저 등록해야 옆 청크를 다시 그릴 때 이 청크를 찾는다
   state.loadedChunks.set(getChunkKey(chunkX, chunkZ), chunk);
@@ -346,20 +387,26 @@ function writeBlock(position, blockType) {
   setChunkBlock(chunk, x, y, z, blockType);
   state.changedBlocks.set(getBlockKey(x, y, z), blockType);
   queueFluidUpdateAround(position);
+  queueFallCheckAround(position);
+  queueFarmCheckAround(position);
   return chunk;
 }
 
 /**
- * 물이 흘러 바뀐 블록. 한 번에 여러 칸이 바뀌므로 바로 저장·다시 그리지 않고,
+ * 한꺼번에 여러 칸이 바뀌는 블록(물 흐름·떨어지는 모래). 바로 저장·다시 그리지 않고,
  * 다시 그리기는 줄에 세우고 저장은 자동 저장에 맡긴다.
- * PERF: setBlock 처럼 칸마다 5청크를 바로 다시 그리면 물이 퍼질 때 프레임이 크게 끊긴다
+ * PERF: setBlock 처럼 칸마다 5청크를 바로 다시 그리면 물이 퍼지거나 기둥이 무너질 때 프레임이 크게 끊긴다
  */
-export function setFluidBlock(position, blockType) {
+export function setBlockQueued(position, blockType) {
   const chunk = writeBlock(position, blockType);
   if (!chunk) return;
   remeshQueue.set(getChunkKey(chunk.chunkX, chunk.chunkZ), chunk);
   queueNeighborChunksRemesh(chunk, new Set([chunk]));
-  markSaveDirty();
+}
+
+/** 물이 흘러 바뀐 블록 (fluids.js). */
+export function setFluidBlock(position, blockType) {
+  setBlockQueued(position, blockType);
 }
 
 /**
@@ -369,8 +416,6 @@ export function setBlock(position, blockType) {
   const { x, z } = position;
   const chunk = writeBlock(position, blockType);
   if (!chunk) return;
-  // PERF: 바로 저장하지 않고 표시만 한다. main.js 가 몇 초마다 묶어서 저장한다 (storage.js markSaveDirty)
-  markSaveDirty();
 
   // 이 청크와, 맞닿은 면이 바뀌는 옆 청크는 바로 다시 그린다 (안 그러면 한 프레임 구멍이 보인다)
   const immediateChunks = new Set([chunk]);
@@ -404,7 +449,7 @@ const rayDelta = { x: 0, y: 0, z: 0 };
 const rayMax = { x: 0, y: 0, z: 0 };
 const RAY_AXES = ['x', 'y', 'z'];
 
-export function raycastBlocks(origin, direction, maxDistance) {
+export function raycastBlocks(origin, direction, maxDistance, { skipsPlants = false } = {}) {
   const position = rayPosition;
   const step = rayStep;
   const tDelta = rayDelta;
@@ -434,6 +479,7 @@ export function raycastBlocks(origin, direction, maxDistance) {
     position[axis] += step[axis];
     tMax[axis] += tDelta[axis];
     if (isTargetBlock(position.x, position.y, position.z)) {
+      if (skipsPlants && isPlantBlock(position.x, position.y, position.z)) continue;
       const normal = { x: 0, y: 0, z: 0 };
       normal[axis] = -step[axis];
       return { block: { ...position }, normal, distance };

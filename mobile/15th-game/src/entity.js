@@ -7,7 +7,7 @@ import { CONFIG } from './config.js';
 import { state } from './state.js';
 import { scene, isNightTime } from './scene.js';
 import { getGroundY, isChunkLoadedAt, worldToBlockCoord } from './world.js';
-import { moveBody } from './physics.js';
+import { moveBody, updateLavaBurn } from './physics.js';
 import { createMovementState, steerAroundObstacles, applyBuoyancy } from './mob-movement.js';
 import { damagePlayer } from './player.js';
 import { playSound } from './sound.js';
@@ -131,6 +131,7 @@ function spawnZombie() {
     velocity: new THREE.Vector3(),
     isOnGround: false,
     isInWater: false,
+    isInLava: false,
     width: CONFIG.PLAYER_WIDTH,
     height: CONFIG.PLAYER_HEIGHT,
     health: CONFIG.ZOMBIE_MAX_HEALTH,
@@ -221,6 +222,22 @@ export function hitZombie(zombie, damage) {
   zombie.knockbackTimerSec = CONFIG.ZOMBIE_KNOCKBACK_SECONDS;
 }
 
+/**
+ * 용암 화상: 체력이 줄고 빨갛게 깜빡인다. 넉백·점수는 없다 (플레이어가 처치한 것이 아니다).
+ * @returns {boolean} 타서 없어졌으면 true
+ */
+function burnZombie(zombie) {
+  zombie.health -= CONFIG.LAVA_DAMAGE;
+  zombie.flashTimerSec = CONFIG.ZOMBIE_FLASH_SECONDS;
+  if (zombie.health > 0) return false;
+  const center = scratchVector.copy(zombie.position);
+  center.y += zombie.height / 2;
+  spawnParticles(center, ZOMBIE_PARTS.body.color);
+  removeZombie(zombie);
+  playSound('zombieDeath');
+  return true;
+}
+
 // ===== 좀비 AI =====
 function updateZombieFlash(zombie, dt) {
   zombie.flashTimerSec = Math.max(0, zombie.flashTimerSec - dt);
@@ -270,6 +287,7 @@ function updateZombie(zombie, dt) {
   applyBuoyancy(zombie);
   moveBody(zombie, dt);
   zombie.mesh.position.copy(zombie.position);
+  if (updateLavaBurn(zombie, dt) && burnZombie(zombie)) return;
 
   const heightDifference = Math.abs(position.y - zombie.position.y);
   if (horizontalDistance < CONFIG.ZOMBIE_HIT_DISTANCE && heightDifference < CONFIG.PLAYER_HEIGHT) {
